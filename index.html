@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en" data-base="/arcade" data-ad-client="" data-ad-slot="" data-ad-gap="90" data-ad-min-play="30">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Halfpenny Arcade · free browser games</title>
+<meta name="description" content="Halfpenny Arcade is a small collection of free HTML5 games you can play in any browser on your phone or computer. Puzzles, arcade classics, board games and one physics puzzler, all built in-house with no downloads and no accounts.">
+<link rel="canonical" href="https://bestappsclub.github.io/arcade/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Halfpenny Arcade">
+<meta property="og:title" content="Halfpenny Arcade">
+<meta property="og:description" content="Halfpenny Arcade is a small collection of free HTML5 games you can play in any browser on your phone or computer. Puzzles, arcade classics, board games and one physics puzzler, all built in-house with no downloads and no accounts.">
+<meta property="og:url" content="https://bestappsclub.github.io/arcade/">
+<meta property="og:image" content="https://bestappsclub.github.io/arcade/img/ricochex.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Halfpenny Arcade">
+<meta name="twitter:description" content="Halfpenny Arcade is a small collection of free HTML5 games you can play in any browser on your phone or computer. Puzzles, arcade classics, board games and one physics puzzler, all built in-house with no downloads and no accounts.">
+<meta name="twitter:image" content="https://bestappsclub.github.io/arcade/img/ricochex.png">
+<meta name="theme-color" content="#f6efe2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17150f" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/arcade/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/arcade/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="/arcade/style.css">
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Halfpenny Arcade","url":"https://bestappsclub.github.io/arcade/","description":"Halfpenny Arcade is a small collection of free HTML5 games you can play in any browser on your phone or computer. Puzzles, arcade classics, board games and one physics puzzler, all built in-house with no downloads and no accounts.","inLanguage":"en","publisher":{"@type":"Organization","name":"Best Apps Club"}}</script>
+</head>
+<body class="">
+<header class="top">
+  <a class="brand" href="/arcade/"><span class="coin" aria-hidden="true">½</span><span>Halfpenny Arcade</span></a>
+  <nav>
+    <a href="/arcade/#games">Games</a>
+    <a href="/arcade/about/">About</a>
+    <button type="button" class="random" data-random>Surprise me</button>
+  </nav>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div class="hero-text">
+      <p class="kicker">39 free browser games</p>
+      <h1>Small games.<br>Big afternoons.</h1>
+      <p class="lede">Free browser games. No install, no sign-up, no nonsense. Everything here runs in the browser you already have, on a phone or a laptop, and every game is built in-house.</p>
+      <div class="hero-actions">
+        <a class="btn primary" href="/arcade/games/ricochex/">Play Ricochex</a>
+        <a class="btn" href="#games">Browse all</a>
+      </div>
+    </div>
+    <a class="hero-art" href="/arcade/games/ricochex/">
+      <img src="/arcade/img/ricochex.png" width="720" height="900" alt="Ricochex screenshot" fetchpriority="high">
+      <span class="ribbon">New: Ricochex</span>
+    </a>
+  </section>
+
+  <section class="row" id="favourites" hidden>
+    <h2>Your favourites</h2>
+    <ul class="chips"></ul>
+  </section>
+  <section class="row" id="recent" hidden>
+    <h2>Recently played</h2>
+    <ul class="chips"></ul>
+  </section>
+
+  <section id="games">
+    <div class="toolbar">
+      <h2>All games <span class="count">39</span></h2>
+      <div class="filters" role="tablist" aria-label="Genre">
+        <button type="button" role="tab" aria-selected="true" data-filter="all">All</button>
+        <button type="button" role="tab" aria-selected="false" data-filter="puzzle">Puzzle</button>
+        <button type="button" role="tab" aria-selected="false" data-filter="arcade">Arcade</button>
+        <button type="button" role="tab" aria-selected="false" data-filter="action">Action</button>
+        <button type="button" role="tab" aria-selected="false" data-filter="logic">Logic &amp; Word</button>
+        <button type="button" role="tab" aria-selected="false" data-filter="board">Board &amp; Card</button>
+      </div>
+    </div>
+    <ul class="grid">
+      <li class="card" data-genre="puzzle" data-id="ricochex">
+  <a href="/arcade/games/ricochex/" class="thumb"><img src="/arcade/img/ricochex-thumb.jpg" width="480" height="600" alt="Ricochex screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/ricochex/" class="title">Ricochex</a>
+    <p>One shot, every bounce counts.</p>
+    <span class="tag">Puzzle</span>
+  </div>
+  <button type="button" class="fav" data-fav="ricochex" aria-label="Favourite Ricochex" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="arcade" data-id="splashbarn">
+  <a href="/arcade/games/splashbarn/" class="thumb"><img src="/arcade/img/splashbarn-thumb.jpg" width="480" height="600" alt="Splashbarn screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/splashbarn/" class="title">Splashbarn</a>
+    <p>Hose the mud off, hear the thank-you.</p>
+    <span class="tag">Arcade</span>
+  </div>
+  <button type="button" class="fav" data-fav="splashbarn" aria-label="Favourite Splashbarn" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="arcade" data-id="shape-up">
+  <a href="/arcade/games/shape-up/" class="thumb"><img src="/arcade/img/shape-up-thumb.jpg" width="480" height="600" alt="Shape Up screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/shape-up/" class="title">Shape Up</a>
+    <p>She strikes a shape. Pick the wall she fits.</p>
+    <span class="tag">Arcade</span>
+  </div>
+  <button type="button" class="fav" data-fav="shape-up" aria-label="Favourite Shape Up" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="logic" data-id="2048">
+  <a href="/arcade/games/2048/" class="thumb"><img src="/arcade/img/2048-thumb.jpg" width="480" height="600" alt="2048 screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/2048/" class="title">2048</a>
+    <p>Slide, merge, reach 2048.</p>
+    <span class="tag">Logic &amp; Word</span>
+  </div>
+  <button type="button" class="fav" data-fav="2048" aria-label="Favourite 2048" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="arcade" data-id="asteroids">
+  <a href="/arcade/games/asteroids/" class="thumb"><img src="/arcade/img/asteroids-thumb.jpg" width="480" height="600" alt="Rock Blaster screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/asteroids/" class="title">Rock Blaster</a>
+    <p>Rotate, thrust, blast the rocks.</p>
+    <span class="tag">Arcade</span>
+  </div>
+  <button type="button" class="fav" data-fav="asteroids" aria-label="Favourite Rock Blaster" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="board" data-id="blackjack">
+  <a href="/arcade/games/blackjack/" class="thumb"><img src="/arcade/img/blackjack-thumb.jpg" width="480" height="600" alt="Blackjack screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/blackjack/" class="title">Blackjack</a>
+    <p>Beat the dealer without going over 21.</p>
+    <span class="tag">Board &amp; Card</span>
+  </div>
+  <button type="button" class="fav" data-fav="blackjack" aria-label="Favourite Blackjack" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="puzzle" data-id="block-blast">
+  <a href="/arcade/games/block-blast/" class="thumb"><img src="/arcade/img/block-blast-thumb.jpg" width="480" height="600" alt="Grid Fill screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/block-blast/" class="title">Grid Fill</a>
+    <p>Drag blocks, clear lines, keep room.</p>
+    <span class="tag">Puzzle</span>
+  </div>
+  <button type="button" class="fav" data-fav="block-blast" aria-label="Favourite Grid Fill" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="arcade" data-id="breakout">
+  <a href="/arcade/games/breakout/" class="thumb"><img src="/arcade/img/breakout-thumb.jpg" width="480" height="600" alt="Brick Smash screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/breakout/" class="title">Brick Smash</a>
+    <p>Bounce the ball, break every brick.</p>
+    <span class="tag">Arcade</span>
+  </div>
+  <button type="button" class="fav" data-fav="breakout" aria-label="Favourite Brick Smash" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="arcade" data-id="bubble-shooter">
+  <a href="/arcade/games/bubble-shooter/" class="thumb"><img src="/arcade/img/bubble-shooter-thumb.jpg" width="480" height="600" alt="Bubble Shooter screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/bubble-shooter/" class="title">Bubble Shooter</a>
+    <p>Aim, shoot, match three colours.</p>
+    <span class="tag">Arcade</span>
+  </div>
+  <button type="button" class="fav" data-fav="bubble-shooter" aria-label="Favourite Bubble Shooter" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="board" data-id="chess">
+  <a href="/arcade/games/chess/" class="thumb"><img src="/arcade/img/chess-thumb.jpg" width="480" height="600" alt="Chess screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/chess/" class="title">Chess</a>
+    <p>Chess against a built-in opponent.</p>
+    <span class="tag">Board &amp; Card</span>
+  </div>
+  <button type="button" class="fav" data-fav="chess" aria-label="Favourite Chess" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="board" data-id="connect-four">
+  <a href="/arcade/games/connect-four/" class="thumb"><img src="/arcade/img/connect-four-thumb.jpg" width="480" height="600" alt="Four in a Row screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/connect-four/" class="title">Four in a Row</a>
+    <p>Drop discs, line up four.</p>
+    <span class="tag">Board &amp; Card</span>
+  </div>
+  <button type="button" class="fav" data-fav="connect-four" aria-label="Favourite Four in a Row" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="action" data-id="crossy-road">
+  <a href="/arcade/games/crossy-road/" class="thumb"><img src="/arcade/img/crossy-road-thumb.jpg" width="480" height="600" alt="Hop Across screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/crossy-road/" class="title">Hop Across</a>
+    <p>Hop forward, mind the traffic.</p>
+    <span class="tag">Action</span>
+  </div>
+  <button type="button" class="fav" data-fav="crossy-road" aria-label="Favourite Hop Across" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="action" data-id="dino-runner">
+  <a href="/arcade/games/dino-runner/" class="thumb"><img src="/arcade/img/dino-runner-thumb.jpg" width="480" height="600" alt="Dino Runner screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/dino-runner/" class="title">Dino Runner</a>
+    <p>Jump the cacti, outrun the clock.</p>
+    <span class="tag">Action</span>
+  </div>
+  <button type="button" class="fav" data-fav="dino-runner" aria-label="Favourite Dino Runner" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="action" data-id="flappy-bird">
+  <a href="/arcade/games/flappy-bird/" class="thumb"><img src="/arcade/img/flappy-bird-thumb.jpg" width="480" height="600" alt="Flutter Flight screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/flappy-bird/" class="title">Flutter Flight</a>
+    <p>Tap to flap, thread the gaps.</p>
+    <span class="tag">Action</span>
+  </div>
+  <button type="button" class="fav" data-fav="flappy-bird" aria-label="Favourite Flutter Flight" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="action" data-id="fruit-ninja">
+  <a href="/arcade/games/fruit-ninja/" class="thumb"><img src="/arcade/img/fruit-ninja-thumb.jpg" width="480" height="600" alt="Fruit Slice screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/fruit-ninja/" class="title">Fruit Slice</a>
+    <p>Slice the fruit, dodge the bombs.</p>
+    <span class="tag">Action</span>
+  </div>
+  <button type="button" class="fav" data-fav="fruit-ninja" aria-label="Favourite Fruit Slice" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="action" data-id="geometry-dash">
+  <a href="/arcade/games/geometry-dash/" class="thumb"><img src="/arcade/img/geometry-dash-thumb.jpg" width="480" height="600" alt="Shape Sprint screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/geometry-dash/" class="title">Shape Sprint</a>
+    <p>One tap, perfect timing.</p>
+    <span class="tag">Action</span>
+  </div>
+  <button type="button" class="fav" data-fav="geometry-dash" aria-label="Favourite Shape Sprint" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="puzzle" data-id="mahjong">
+  <a href="/arcade/games/mahjong/" class="thumb"><img src="/arcade/img/mahjong-thumb.jpg" width="480" height="600" alt="Mahjong Link screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/mahjong/" class="title">Mahjong Link</a>
+    <p>Match tiles with at most two turns.</p>
+    <span class="tag">Puzzle</span>
+  </div>
+  <button type="button" class="fav" data-fav="mahjong" aria-label="Favourite Mahjong Link" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="logic" data-id="mastermind">
+  <a href="/arcade/games/mastermind/" class="thumb"><img src="/arcade/img/mastermind-thumb.jpg" width="480" height="600" alt="Code Breaker screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/mastermind/" class="title">Code Breaker</a>
+    <p>Crack the colour code in ten guesses.</p>
+    <span class="tag">Logic &amp; Word</span>
+  </div>
+  <button type="button" class="fav" data-fav="mastermind" aria-label="Favourite Code Breaker" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="puzzle" data-id="match-3">
+  <a href="/arcade/games/match-3/" class="thumb"><img src="/arcade/img/match-3-thumb.jpg" width="480" height="600" alt="Match 3 screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/match-3/" class="title">Match 3</a>
+    <p>Swap gems, chain cascades.</p>
+    <span class="tag">Puzzle</span>
+  </div>
+  <button type="button" class="fav" data-fav="match-3" aria-label="Favourite Match 3" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="puzzle" data-id="memory-match">
+  <a href="/arcade/games/memory-match/" class="thumb"><img src="/arcade/img/memory-match-thumb.jpg" width="480" height="600" alt="Memory Match screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/memory-match/" class="title">Memory Match</a>
+    <p>Flip cards, find the pairs.</p>
+    <span class="tag">Puzzle</span>
+  </div>
+  <button type="button" class="fav" data-fav="memory-match" aria-label="Favourite Memory Match" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="logic" data-id="minesweeper">
+  <a href="/arcade/games/minesweeper/" class="thumb"><img src="/arcade/img/minesweeper-thumb.jpg" width="480" height="600" alt="Minesweeper screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/minesweeper/" class="title">Minesweeper</a>
+    <p>Flag the mines, clear the field.</p>
+    <span class="tag">Logic &amp; Word</span>
+  </div>
+  <button type="button" class="fav" data-fav="minesweeper" aria-label="Favourite Minesweeper" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="logic" data-id="nonogram">
+  <a href="/arcade/games/nonogram/" class="thumb"><img src="/arcade/img/nonogram-thumb.jpg" width="480" height="600" alt="Nonogram screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/nonogram/" class="title">Nonogram</a>
+    <p>Fill the grid from the number clues.</p>
+    <span class="tag">Logic &amp; Word</span>
+  </div>
+  <button type="button" class="fav" data-fav="nonogram" aria-label="Favourite Nonogram" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="puzzle" data-id="order-up">
+  <a href="/arcade/games/order-up/" class="thumb"><img src="/arcade/img/order-up-thumb.jpg" width="480" height="600" alt="Order Up! screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/order-up/" class="title">Order Up!</a>
+    <p>Match ingredients, fill 40 kitchen orders.</p>
+    <span class="tag">Puzzle</span>
+  </div>
+  <button type="button" class="fav" data-fav="order-up" aria-label="Favourite Order Up!" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="arcade" data-id="pac-man">
+  <a href="/arcade/games/pac-man/" class="thumb"><img src="/arcade/img/pac-man-thumb.jpg" width="480" height="600" alt="Maze Muncher screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/pac-man/" class="title">Maze Muncher</a>
+    <p>Eat the crumbs, dodge the cats.</p>
+    <span class="tag">Arcade</span>
+  </div>
+  <button type="button" class="fav" data-fav="pac-man" aria-label="Favourite Maze Muncher" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="arcade" data-id="ping-pong">
+  <a href="/arcade/games/ping-pong/" class="thumb"><img src="/arcade/img/ping-pong-thumb.jpg" width="480" height="600" alt="Ping Pong screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/ping-pong/" class="title">Ping Pong</a>
+    <p>First to seven against the computer.</p>
+    <span class="tag">Arcade</span>
+  </div>
+  <button type="button" class="fav" data-fav="ping-pong" aria-label="Favourite Ping Pong" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="logic" data-id="purrfect-grid">
+  <a href="/arcade/games/purrfect-grid/" class="thumb"><img src="/arcade/img/purrfect-grid-thumb.jpg" width="480" height="600" alt="Purrfect Grid screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/purrfect-grid/" class="title">Purrfect Grid</a>
+    <p>Seat each cat once per row, column and box.</p>
+    <span class="tag">Logic &amp; Word</span>
+  </div>
+  <button type="button" class="fav" data-fav="purrfect-grid" aria-label="Favourite Purrfect Grid" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="board" data-id="reversi">
+  <a href="/arcade/games/reversi/" class="thumb"><img src="/arcade/img/reversi-thumb.jpg" width="480" height="600" alt="Reversi screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/reversi/" class="title">Reversi</a>
+    <p>Flip pieces, control the board.</p>
+    <span class="tag">Board &amp; Card</span>
+  </div>
+  <button type="button" class="fav" data-fav="reversi" aria-label="Favourite Reversi" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="arcade" data-id="simon-says">
+  <a href="/arcade/games/simon-says/" class="thumb"><img src="/arcade/img/simon-says-thumb.jpg" width="480" height="600" alt="Simon Says screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/simon-says/" class="title">Simon Says</a>
+    <p>Repeat the sequence, one step longer each time.</p>
+    <span class="tag">Arcade</span>
+  </div>
+  <button type="button" class="fav" data-fav="simon-says" aria-label="Favourite Simon Says" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="puzzle" data-id="sliding-puzzle">
+  <a href="/arcade/games/sliding-puzzle/" class="thumb"><img src="/arcade/img/sliding-puzzle-thumb.jpg" width="480" height="600" alt="Sliding Puzzle screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/sliding-puzzle/" class="title">Sliding Puzzle</a>
+    <p>Slide the tiles back into order.</p>
+    <span class="tag">Puzzle</span>
+  </div>
+  <button type="button" class="fav" data-fav="sliding-puzzle" aria-label="Favourite Sliding Puzzle" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="arcade" data-id="snake">
+  <a href="/arcade/games/snake/" class="thumb"><img src="/arcade/img/snake-thumb.jpg" width="480" height="600" alt="Snake screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/snake/" class="title">Snake</a>
+    <p>Eat, grow, don&#39;t bite yourself.</p>
+    <span class="tag">Arcade</span>
+  </div>
+  <button type="button" class="fav" data-fav="snake" aria-label="Favourite Snake" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="puzzle" data-id="sokoban">
+  <a href="/arcade/games/sokoban/" class="thumb"><img src="/arcade/img/sokoban-thumb.jpg" width="480" height="600" alt="Sokoban screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/sokoban/" class="title">Sokoban</a>
+    <p>Push every box onto its target.</p>
+    <span class="tag">Puzzle</span>
+  </div>
+  <button type="button" class="fav" data-fav="sokoban" aria-label="Favourite Sokoban" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="board" data-id="solitaire">
+  <a href="/arcade/games/solitaire/" class="thumb"><img src="/arcade/img/solitaire-thumb.jpg" width="480" height="600" alt="Solitaire screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/solitaire/" class="title">Solitaire</a>
+    <p>Klondike, the way you remember it.</p>
+    <span class="tag">Board &amp; Card</span>
+  </div>
+  <button type="button" class="fav" data-fav="solitaire" aria-label="Favourite Solitaire" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="arcade" data-id="space-invaders">
+  <a href="/arcade/games/space-invaders/" class="thumb"><img src="/arcade/img/space-invaders-thumb.jpg" width="480" height="600" alt="Star Defenders screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/space-invaders/" class="title">Star Defenders</a>
+    <p>Shoot the invaders before they land.</p>
+    <span class="tag">Arcade</span>
+  </div>
+  <button type="button" class="fav" data-fav="space-invaders" aria-label="Favourite Star Defenders" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="logic" data-id="sudoku">
+  <a href="/arcade/games/sudoku/" class="thumb"><img src="/arcade/img/sudoku-thumb.jpg" width="480" height="600" alt="Sudoku screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/sudoku/" class="title">Sudoku</a>
+    <p>Fill the 9×9 grid with 1 to 9.</p>
+    <span class="tag">Logic &amp; Word</span>
+  </div>
+  <button type="button" class="fav" data-fav="sudoku" aria-label="Favourite Sudoku" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="puzzle" data-id="tetris">
+  <a href="/arcade/games/tetris/" class="thumb"><img src="/arcade/img/tetris-thumb.jpg" width="480" height="600" alt="Block Drop screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/tetris/" class="title">Block Drop</a>
+    <p>Stack falling blocks, clear lines.</p>
+    <span class="tag">Puzzle</span>
+  </div>
+  <button type="button" class="fav" data-fav="tetris" aria-label="Favourite Block Drop" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="puzzle" data-id="tower-defense">
+  <a href="/arcade/games/tower-defense/" class="thumb"><img src="/arcade/img/tower-defense-thumb.jpg" width="480" height="600" alt="Tower Defense screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/tower-defense/" class="title">Tower Defense</a>
+    <p>Build towers, stop every wave.</p>
+    <span class="tag">Puzzle</span>
+  </div>
+  <button type="button" class="fav" data-fav="tower-defense" aria-label="Favourite Tower Defense" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="arcade" data-id="whack-a-mole">
+  <a href="/arcade/games/whack-a-mole/" class="thumb"><img src="/arcade/img/whack-a-mole-thumb.jpg" width="480" height="600" alt="Whack-a-Mole screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/whack-a-mole/" class="title">Whack-a-Mole</a>
+    <p>Tap the moles before they hide.</p>
+    <span class="tag">Arcade</span>
+  </div>
+  <button type="button" class="fav" data-fav="whack-a-mole" aria-label="Favourite Whack-a-Mole" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="logic" data-id="wordle">
+  <a href="/arcade/games/wordle/" class="thumb"><img src="/arcade/img/wordle-thumb.jpg" width="480" height="600" alt="Word Guess screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/wordle/" class="title">Word Guess</a>
+    <p>Six tries to find the five-letter word.</p>
+    <span class="tag">Logic &amp; Word</span>
+  </div>
+  <button type="button" class="fav" data-fav="wordle" aria-label="Favourite Word Guess" aria-pressed="false">☆</button>
+</li>
+      <li class="card" data-genre="board" data-id="yahtzee">
+  <a href="/arcade/games/yahtzee/" class="thumb"><img src="/arcade/img/yahtzee-thumb.jpg" width="480" height="600" alt="Five Dice screenshot" loading="lazy"></a>
+  <div class="meta">
+    <a href="/arcade/games/yahtzee/" class="title">Five Dice</a>
+    <p>Roll, hold, score the combinations.</p>
+    <span class="tag">Board &amp; Card</span>
+  </div>
+  <button type="button" class="fav" data-fav="yahtzee" aria-label="Favourite Five Dice" aria-pressed="false">☆</button>
+</li>
+    </ul>
+    <p class="empty" hidden>Nothing in this genre yet.</p>
+  </section>
+
+  <section class="elsewhere">
+    <h2>Also on your phone</h2>
+    <p>Most of these games ship inside <a href="https://apps.apple.com/app/id6837375372" rel="noopener">Pocket Playroom</a> on the App Store, with Game Center scores and offline play. Ricochex is on its way to CrazyGames.</p>
+  </section>
+</main>
+<footer class="foot">
+  <p><strong>Halfpenny Arcade</strong> · Free browser games. No install, no sign-up, no nonsense.</p>
+  <p>Made by Best Apps Club. Every game here is our own work; no accounts, no downloads, no tracking beyond what the browser needs to run a game. <a href="/arcade/about/">About</a> · <a href="/arcade/sitemap.xml">Sitemap</a></p>
+</footer>
+<script src="/arcade/site.js" defer></script>
+</body>
+</html>

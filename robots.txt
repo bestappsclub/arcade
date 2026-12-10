@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://bestappsclub.github.io/arcade/sitemap.xml

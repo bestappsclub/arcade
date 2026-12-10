@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Bubble Shooter</title>
+<style>
+:root{--bg:#04111b;--text:#e5eefb;--muted:#8ca0b8}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:system-ui,-apple-system,sans-serif;background:radial-gradient(circle at top,#0c1a3d 0,#04111b 58%,#01060b 100%);color:var(--text);overflow:hidden}
+body{display:flex;align-items:center;justify-content:center;padding:12px}
+#app{width:min(96vw,480px);display:grid;gap:10px}
+.top{display:flex;justify-content:space-between;align-items:end;gap:10px}
+.title{font-size:clamp(24px,4.5vw,40px);font-weight:900;letter-spacing:-.05em}
+.sub{font-size:12px;color:var(--muted)}
+.hud{display:flex;gap:8px}
+.card{background:rgba(11,23,39,.8);border:1px solid #ffffff14;border-radius:16px;padding:8px 12px;min-width:64px;text-align:center}
+.label{font-size:10px;letter-spacing:.18em;color:var(--muted)}
+.value{font-size:18px;font-weight:800}
+canvas{width:100%;height:auto;display:block;border-radius:20px;background:#08101d;border:1px solid #ffffff0e;box-shadow:0 20px 60px rgba(0,0,0,.5);touch-action:none;cursor:crosshair}
+.controls{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hint{font-size:12px;color:var(--muted)}
+.next-info{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+button{border:none;border-radius:999px;padding:8px 14px;font-weight:800;background:linear-gradient(135deg,#38bdf8,#8b5cf6);color:white;cursor:pointer;font-size:12px}
+.overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#000000b0;backdrop-filter:blur(8px)}
+.panel{background:#0b1220;border:1px solid #ffffff14;padding:26px;border-radius:24px;text-align:center}
+.panel h2{margin:0 0 8px;font-size:28px}.panel p{margin:0 0 16px;color:var(--muted)}
+.bk{position:fixed;top:12px;left:12px;z-index:9999;background:rgba(10,16,30,.85);border:1px solid rgba(255,255,255,.14);border-radius:999px;color:rgba(255,255,255,.7);text-decoration:none;font-size:12px;font-weight:700;padding:7px 14px;backdrop-filter:blur(8px)}
+.bk:hover{color:#fff}
+</style>
+<script src="../sounds.js"></script>
+</head>
+<body>
+<a class="bk" href="../index.html">← 首页</a>
+<div id="app">
+  <div class="top">
+    <div>
+      <div class="title">Bubble Shooter</div>
+      <div class="sub">射击消除同色气泡，别让它们落下！</div>
+    </div>
+    <div class="hud">
+      <div class="card"><div class="label">SCORE</div><div class="value" id="score">0</div></div>
+      <div class="card"><div class="label">BEST</div><div class="value" id="best">0</div></div>
+    </div>
+  </div>
+  <canvas id="c" width="480" height="600"></canvas>
+  <div class="controls">
+    <span class="hint">点击/触摸瞄准射击</span>
+    <div class="next-info">下一个: <span id="nextColor" style="font-size:18px">●</span></div>
+    <button id="restart">重新开始</button>
+  </div>
+</div>
+<div class="overlay" id="overlay">
+  <div class="panel">
+    <h2 id="endTitle">结束</h2>
+    <p id="endText"></p>
+    <button id="again">再来一局</button>
+  </div>
+</div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+const W=480,H=600;
+const R=22,GCOLS=10,GPAD=4;
+const COLORS=['#ef4444','#3b82f6','#22c55e','#f59e0b','#8b5cf6','#ec4899'];
+const scoreEl=document.getElementById('score'),bestEl=document.getElementById('best'),overlay=document.getElementById('overlay'),nextEl=document.getElementById('nextColor');
+let grid,bullet,shooter,score,best=+localStorage.getItem('bub-best')||0,aimAngle,alive;
+bestEl.textContent=best;
+
+function rndColor(){return COLORS[Math.random()*COLORS.length|0];}
+
+function cellX(row,col){
+  const offset=(row%2)*R;
+  const totalW=GCOLS*(R*2)+((GCOLS-1)*GPAD);
+  const startX=(W-totalW)/2;
+  return startX+col*(R*2+GPAD)+offset+R;
+}
+function cellY(row){return 44+row*(R*2-4);}
+
+function makeGrid(){
+  const g=[];
+  for(let r=0;r<7;r++){
+    g[r]=[];
+    const cols=r%2===0?GCOLS:GCOLS-1;
+    for(let col=0;col<cols;col++) g[r][col]=rndColor();
+  }
+  for(let r=7;r<18;r++) g[r]=[];
+  return g;
+}
+
+function init(){
+  grid=makeGrid();
+  score=0;alive=true;
+  shooter={x:W/2,color:rndColor(),next:rndColor()};
+  aimAngle=-Math.PI/2;bullet=null;
+  scoreEl.textContent='0';
+  overlay.style.display='none';
+  nextEl.textContent='●';nextEl.style.color=shooter.next;
+}
+
+function shoot(angle){
+  if(bullet||!alive)return;
+  SFX.shoot();
+  bullet={x:shooter.x,y:H-50,vx:Math.cos(angle)*9,vy:Math.sin(angle)*9,color:shooter.color};
+  shooter.color=shooter.next;
+  shooter.next=rndColor();
+  nextEl.textContent='●';nextEl.style.color=shooter.next;
+}
+
+function nearestEmpty(bx,by){
+  let best=null,bestDist=Infinity;
+  for(let r=0;r<18;r++){
+    const cols=(r%2===0)?GCOLS:GCOLS-1;
+    for(let col=0;col<cols;col++){
+      if(grid[r]&&grid[r][col]!==undefined&&grid[r][col]!==null)continue;
+      const cx=cellX(r,col),cy=cellY(r,col);
+      const d=Math.hypot(bx-cx,by-cy);
+      if(d<bestDist){bestDist=d;best={r,col};}
+    }
+  }
+  return bestDist<R*2.2?best:null;
+}
+
+function snapBullet(){
+  if(!bullet)return;
+  // Find nearest existing bubble to snap to
+  let snapR=bullet.row,snapC=bullet.col;
+  // Actually use position
+  const pos=nearestEmpty(bullet.x,bullet.y);
+  if(!pos)return;
+  if(!grid[pos.r])grid[pos.r]=[];
+  grid[pos.r][pos.col]=bullet.color;
+  bullet=null;
+  // Pop matches
+  const popped=floodFill(pos.r,pos.col,grid[pos.r][pos.col]);
+  if(popped.length>=3){SFX.pop();
+    popped.forEach(([r,c])=>{grid[r][c]=null;});
+    score+=popped.length*10;
+    if(score>best){best=score;localStorage.setItem('bub-best',best);}
+    scoreEl.textContent=score;bestEl.textContent=best;
+    // Remove floating
+    removeFloating();
+  }
+  // Check lose: any bubble in bottom rows
+  if(grid.some((row,r)=>r>13&&row&&row.some(v=>v))){
+    lose('气泡太多了！');
+  }
+  // Check win
+  const anyLeft=grid.some(row=>row&&row.some(v=>v));
+  if(!anyLeft)win();
+}
+
+function floodFill(r,c,color){
+  const visited=new Set(),queue=[[r,c]],result=[];
+  while(queue.length){
+    const [cr,cc]=queue.pop();
+    const key=cr+','+cc;
+    if(visited.has(key))continue;
+    if(!grid[cr]||grid[cr][cc]!==color)continue;
+    visited.add(key);result.push([cr,cc]);
+    for(const [nr,nc] of neighbors(cr,cc))queue.push([nr,nc]);
+  }
+  return result;
+}
+
+function neighbors(r,c){
+  const n=[];
+  const even=r%2===0;
+  const adj=even
+    ?[[-1,-1],[-1,0],[0,-1],[0,1],[1,-1],[1,0]]
+    :[[-1,0],[-1,1],[0,-1],[0,1],[1,0],[1,1]];
+  for(const [dr,dc] of adj){
+    const nr=r+dr,nc=c+dc;
+    if(nr>=0&&nr<18&&nc>=0&&nc<(nr%2===0?GCOLS:GCOLS-1))n.push([nr,nc]);
+  }
+  return n;
+}
+
+function removeFloating(){
+  // BFS from top row - anything not reachable is floating
+  const reachable=new Set();
+  const queue=[];
+  for(let c=0;c<GCOLS;c++){if(grid[0]&&grid[0][c])queue.push([0,c]);}
+  while(queue.length){
+    const [r,c]=queue.pop();
+    const k=r+','+c;
+    if(reachable.has(k))continue;
+    if(!grid[r]||!grid[r][c])continue;
+    reachable.add(k);
+    for(const [nr,nc] of neighbors(r,c))queue.push([nr,nc]);
+  }
+  let extra=0;
+  for(let r=0;r<18;r++){
+    if(!grid[r])continue;
+    for(let c=0;c<grid[r].length;c++){
+      if(grid[r][c]&&!reachable.has(r+','+c)){grid[r][c]=null;extra++;}
+    }
+  }
+  if(extra){score+=extra*5;scoreEl.textContent=score;}
+}
+
+function stepBullet(){
+  if(!bullet)return;
+  bullet.x+=bullet.vx;bullet.y+=bullet.vy;
+  if(bullet.x-R<0){bullet.x=R;bullet.vx=Math.abs(bullet.vx);}
+  if(bullet.x+R>W){bullet.x=W-R;bullet.vx=-Math.abs(bullet.vx);}
+  if(bullet.y-R<44){bullet.y=44+R;snapBullet();return;}
+  // Check collision with grid bubbles
+  for(let r=0;r<18;r++){
+    if(!grid[r])continue;
+    for(let c=0;c<grid[r].length;c++){
+      if(!grid[r][c])continue;
+      const cx=cellX(r,c),cy=cellY(r,c);
+      if(Math.hypot(bullet.x-cx,bullet.y-cy)<R*1.85){snapBullet();return;}
+    }
+  }
+}
+
+function drawBubble(x,y,color,r=R){
+  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
+  const g=ctx.createRadialGradient(x-r*.3,y-r*.3,r*.1,x,y,r);
+  g.addColorStop(0,'rgba(255,255,255,.6)');g.addColorStop(.4,color);g.addColorStop(1,color+'bb');
+  ctx.fillStyle=g;ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.2)';ctx.lineWidth=1;ctx.stroke();
+}
+
+function draw(){
+  ctx.fillStyle='#08101d';ctx.fillRect(0,0,W,H);
+  // Draw grid
+  for(let r=0;r<18;r++){
+    if(!grid[r])continue;
+    for(let c=0;c<grid[r].length;c++){
+      if(!grid[r][c])continue;
+      drawBubble(cellX(r,c),cellY(r,c),grid[r][c]);
+    }
+  }
+  // Danger line
+  ctx.strokeStyle='rgba(239,68,68,.3)';ctx.lineWidth=1;ctx.setLineDash([4,4]);
+  ctx.beginPath();ctx.moveTo(0,cellY(13));ctx.lineTo(W,cellY(13));ctx.stroke();ctx.setLineDash([]);
+  // Aim line
+  if(!bullet){
+    ctx.strokeStyle='rgba(255,255,255,.15)';ctx.lineWidth=1.5;ctx.setLineDash([6,8]);
+    ctx.beginPath();ctx.moveTo(shooter.x,H-50);
+    ctx.lineTo(shooter.x+Math.cos(aimAngle)*120,H-50+Math.sin(aimAngle)*120);ctx.stroke();ctx.setLineDash([]);
+  }
+  // Shooter
+  drawBubble(shooter.x,H-50,shooter.color,R);
+  // Bullet
+  if(bullet)drawBubble(bullet.x,bullet.y,bullet.color,R);
+  // Next
+  ctx.fillStyle='rgba(255,255,255,.4)';ctx.font='11px system-ui';ctx.textAlign='center';
+  ctx.fillText('NEXT',shooter.x+50,H-58);ctx.textAlign='left';
+  drawBubble(shooter.x+50,H-44,shooter.next,R*.7);
+}
+
+function loop(){stepBullet();draw();requestAnimationFrame(loop);}
+
+function win(){SFX.win();alive=false;overlay.style.display='flex';document.getElementById('endTitle').textContent='🎉 胜利！';document.getElementById('endText').textContent='消灭了全部气泡！得分 '+score;}
+function lose(msg){SFX.fail();alive=false;overlay.style.display='flex';document.getElementById('endTitle').textContent='失败';document.getElementById('endText').textContent=msg+' 得分 '+score;}
+
+function handleAim(e){
+  const rect=c.getBoundingClientRect();
+  const sx=(e.touches?e.touches[0].clientX:e.clientX)-rect.left;
+  const sy=(e.touches?e.touches[0].clientY:e.clientY)-rect.top;
+  const px=sx*(W/rect.width),py=sy*(H/rect.height);
+  const dx=px-shooter.x,dy=py-(H-50);
+  aimAngle=Math.atan2(dy,dx);
+  if(aimAngle>-0.15)aimAngle=-0.15;
+  if(aimAngle<-Math.PI+0.15)aimAngle=-Math.PI+0.15;
+}
+function handleShoot(e){handleAim(e);shoot(aimAngle);}
+
+c.addEventListener('mousemove',handleAim);
+c.addEventListener('click',handleShoot);
+c.addEventListener('touchmove',e=>{e.preventDefault();handleAim(e);},{passive:false});
+c.addEventListener('touchend',e=>{e.preventDefault();handleShoot(e);},{passive:false});
+document.getElementById('restart').onclick=init;
+document.getElementById('again').onclick=init;
+init();loop();
+</script>
+</body>
+</html>

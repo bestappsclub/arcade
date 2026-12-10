@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Code Breaker 猜码</title>
+<script src="../sounds.js"></script>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;min-height:100%;background:linear-gradient(160deg,#1e1b4b,#0f0a1e);font-family:system-ui,sans-serif;color:#fff;overflow-x:hidden}
+  body{display:flex;flex-direction:column;align-items:center;padding-bottom:180px}
+  #back{position:fixed;top:14px;left:16px;z-index:30;padding:8px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:#fff;font-size:13px;font-weight:700;cursor:pointer;text-decoration:none}
+  h1{margin-top:56px;font-size:26px;font-weight:900;letter-spacing:-.03em;margin-bottom:4px}
+  #sub{font-size:13px;color:#a78bfa;margin-bottom:14px}
+  #board{display:flex;flex-direction:column;gap:6px;width:100%;max-width:360px;padding:0 16px}
+  .row{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
+  .row.active{border-color:rgba(167,139,250,.5);background:rgba(167,139,250,.08)}
+  .row-num{width:20px;text-align:right;font-size:12px;color:#6b7280}
+  .pegs{display:flex;gap:7px;flex:1}
+  .peg{width:36px;height:36px;border-radius:50%;border:2px solid rgba(255,255,255,.15);cursor:pointer;transition:transform .1s;-webkit-tap-highlight-color:transparent;flex-shrink:0}
+  .peg:active{transform:scale(.92)}
+  .peg.empty{background:rgba(255,255,255,.07)}
+  .hints{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-left:4px}
+  .hint-dot{width:13px;height:13px;border-radius:50%;background:rgba(255,255,255,.1)}
+  .hint-dot.black{background:#1f2937;border:2px solid #9ca3af}
+  .hint-dot.white{background:#f3f4f6;border:2px solid #6b7280}
+  /* Color picker */
+  #picker{position:fixed;bottom:0;left:0;right:0;background:rgba(15,10,30,.95);border-top:1px solid rgba(255,255,255,.12);padding:14px 16px 30px;display:flex;flex-direction:column;align-items:center;gap:12px;z-index:20}
+  #picker-label{font-size:13px;color:#a78bfa;font-weight:700}
+  #colors{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  .color-btn{width:44px;height:44px;border-radius:50%;border:3px solid rgba(255,255,255,.2);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .1s,border-color .1s}
+  .color-btn:active{transform:scale(.9)}
+  .color-btn.selected{border-color:#fff;transform:scale(1.1)}
+  #action-row{display:flex;gap:10px}
+  .btn{padding:12px 28px;border-radius:999px;border:none;cursor:pointer;font-size:15px;font-weight:800;-webkit-tap-highlight-color:transparent}
+  .btn-submit{background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff}
+  .btn-submit:disabled{opacity:.35;pointer-events:none}
+  .btn-del{background:rgba(255,255,255,.1);color:#fff;padding:12px 18px}
+  #msg{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);font-size:22px;font-weight:900;text-align:center;background:rgba(0,0,0,.8);padding:20px 32px;border-radius:20px;z-index:40;display:none;flex-direction:column;gap:14px;align-items:center;border:1px solid rgba(255,255,255,.15)}
+  #msg .btn{padding:12px 32px}
+  .secret-reveal{display:flex;gap:7px;margin-top:4px}
+</style>
+</head>
+<body>
+<a href="../index.html" id="back">← 首页</a>
+<h1>🔐 Code Breaker</h1>
+<div id="sub">猜出 4 位颜色密码，共 10 次机会</div>
+<div id="board"></div>
+<div id="picker">
+  <div id="picker-label">选择颜色填入第 <span id="slot-num">1</span> 位</div>
+  <div id="colors"></div>
+  <div id="action-row">
+    <button class="btn btn-del" id="del-btn">⌫</button>
+    <button class="btn btn-submit" id="submit-btn" disabled>确认</button>
+  </div>
+</div>
+<div id="msg"></div>
+
+<script>
+const COLORS = [
+  {name:'red',    css:'#ef4444'},
+  {name:'orange', css:'#f97316'},
+  {name:'yellow', css:'#eab308'},
+  {name:'green',  css:'#22c55e'},
+  {name:'blue',   css:'#3b82f6'},
+  {name:'purple', css:'#8b5cf6'},
+];
+const CODE_LEN = 4;
+const MAX_ROWS = 10;
+
+let secret, rows, currentRow, currentGuess, selectedColor, gameOver;
+
+function newGame() {
+  secret = Array.from({length: CODE_LEN}, () => COLORS[Math.floor(Math.random() * COLORS.length)].name);
+  rows = [];
+  currentRow = 0;
+  currentGuess = new Array(CODE_LEN).fill(null);
+  selectedColor = null;
+  gameOver = false;
+  renderBoard();
+  renderPicker();
+  document.getElementById('msg').style.display = 'none';
+}
+
+function renderBoard() {
+  const bd = document.getElementById('board');
+  bd.innerHTML = '';
+  for (let r = 0; r < MAX_ROWS; r++) {
+    const row = document.createElement('div');
+    row.className = 'row' + (r === currentRow && !gameOver ? ' active' : '');
+
+    const num = document.createElement('div');
+    num.className = 'row-num';
+    num.textContent = MAX_ROWS - r;
+
+    const pegs = document.createElement('div');
+    pegs.className = 'pegs';
+
+    const data = r < currentRow ? rows[r] : null;
+    for (let c = 0; c < CODE_LEN; c++) {
+      const peg = document.createElement('div');
+      peg.className = 'peg';
+      let color = null;
+      if (data) color = data.guess[c];
+      else if (r === currentRow) color = currentGuess[c];
+
+      if (color) peg.style.background = COLORS.find(x => x.name === color).css;
+      else peg.className += ' empty';
+
+      // Click to fill current row
+      if (r === currentRow && !gameOver) {
+        const col = c;
+        peg.addEventListener('click', () => { fillSlot(col); });
+      }
+      pegs.appendChild(peg);
+    }
+
+    const hints = document.createElement('div');
+    hints.className = 'hints';
+    if (data) {
+      const hintArr = buildHints(data.guess);
+      // Sort: black first then white
+      hintArr.sort((a,b) => a === 'black' ? -1 : b === 'black' ? 1 : 0);
+      for (let i = 0; i < CODE_LEN; i++) {
+        const d = document.createElement('div');
+        d.className = 'hint-dot' + (hintArr[i] ? ' ' + hintArr[i] : '');
+        hints.appendChild(d);
+      }
+    } else {
+      for (let i = 0; i < CODE_LEN; i++) {
+        const d = document.createElement('div');
+        d.className = 'hint-dot';
+        hints.appendChild(d);
+      }
+    }
+
+    row.appendChild(num);
+    row.appendChild(pegs);
+    row.appendChild(hints);
+    bd.appendChild(row);
+  }
+  // Scroll to active row
+  setTimeout(() => {
+    const active = bd.querySelector('.active');
+    if (active) active.scrollIntoView({behavior:'smooth', block:'center'});
+  }, 80);
+}
+
+function buildHints(guess) {
+  let blacks = 0;
+  const sLeft = [], gLeft = [];
+  for (let i = 0; i < CODE_LEN; i++) {
+    if (guess[i] === secret[i]) blacks++;
+    else { sLeft.push(secret[i]); gLeft.push(guess[i]); }
+  }
+  let whites = 0;
+  for (const g of gLeft) {
+    const idx = sLeft.indexOf(g);
+    if (idx !== -1) { whites++; sLeft.splice(idx, 1); }
+  }
+  return [...Array(blacks).fill('black'), ...Array(whites).fill('white')];
+}
+
+function renderPicker() {
+  const colorsEl = document.getElementById('colors');
+  colorsEl.innerHTML = '';
+  for (const c of COLORS) {
+    const btn = document.createElement('div');
+    btn.className = 'color-btn' + (selectedColor === c.name ? ' selected' : '');
+    btn.style.background = c.css;
+    btn.addEventListener('click', () => { selectedColor = c.name; renderPicker(); SFX.tap(); });
+    colorsEl.appendChild(btn);
+  }
+  updateSlotNum();
+  updateSubmitBtn();
+}
+
+function updateSlotNum() {
+  const nextEmpty = currentGuess.indexOf(null);
+  document.getElementById('slot-num').textContent = nextEmpty === -1 ? '—' : nextEmpty + 1;
+}
+
+function updateSubmitBtn() {
+  document.getElementById('submit-btn').disabled = currentGuess.includes(null);
+}
+
+function fillSlot(col) {
+  if (!selectedColor || gameOver) return;
+  currentGuess[col] = selectedColor;
+  SFX.tap();
+  renderBoard();
+  updateSlotNum();
+  updateSubmitBtn();
+}
+
+document.getElementById('del-btn').addEventListener('click', () => {
+  // Remove last filled
+  for (let i = CODE_LEN - 1; i >= 0; i--) {
+    if (currentGuess[i] !== null) { currentGuess[i] = null; SFX.tap(); break; }
+  }
+  renderBoard();
+  updateSlotNum();
+  updateSubmitBtn();
+});
+
+document.getElementById('submit-btn').addEventListener('click', () => {
+  if (currentGuess.includes(null) || gameOver) return;
+  const guess = [...currentGuess];
+  rows.push({ guess });
+  currentRow++;
+  currentGuess = new Array(CODE_LEN).fill(null);
+
+  const hints = buildHints(guess);
+  const blacks = hints.filter(h => h === 'black').length;
+
+  renderBoard();
+  updateSlotNum();
+  updateSubmitBtn();
+
+  if (blacks === CODE_LEN) {
+    gameOver = true;
+    SFX.win();
+    showMsg(true);
+  } else if (currentRow === MAX_ROWS) {
+    gameOver = true;
+    SFX.fail();
+    showMsg(false);
+  } else {
+    if (blacks > 0) SFX.score(blacks + '黑');
+    else SFX.bump();
+  }
+});
+
+function showMsg(won) {
+  const el = document.getElementById('msg');
+  const secretHtml = secret.map(s => `<div class="peg" style="width:32px;height:32px;background:${COLORS.find(c=>c.name===s).css};border-radius:50%;display:inline-block"></div>`).join('');
+  el.innerHTML = `
+    <div style="font-size:28px">${won ? '🎉 破解成功！' : '💀 失败'}</div>
+    <div style="font-size:14px;color:#a78bfa">答案：</div>
+    <div class="secret-reveal">${secretHtml}</div>
+    <div style="font-size:13px;color:#9ca3af">第 ${currentRow} 次猜出</div>
+    <button class="btn btn-submit" id="retry-btn">再来一局</button>`;
+  el.style.display = 'flex';
+  document.getElementById('retry-btn').addEventListener('click', newGame);
+}
+
+// Auto-fill with selected color on next empty slot
+document.querySelectorAll('#colors').forEach(() => {});
+
+// Also tap empty peg auto-fills next slot
+newGame();
+</script>
+</body>
+</html>

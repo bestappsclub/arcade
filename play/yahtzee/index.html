@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Five Dice 快艇骰子</title>
+<script src="../sounds.js"></script>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;min-height:100%;background:linear-gradient(160deg,#0f172a,#1e1b4b);font-family:system-ui,sans-serif;color:#fff;overflow-x:hidden}
+  body{display:flex;flex-direction:column;align-items:center;padding-bottom:24px}
+  #back{position:fixed;top:14px;left:16px;z-index:30;padding:8px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:#fff;font-size:13px;font-weight:700;cursor:pointer;text-decoration:none}
+  h1{margin-top:56px;font-size:24px;font-weight:900;letter-spacing:-.03em;margin-bottom:4px}
+  #info{font-size:13px;color:#a78bfa;margin-bottom:12px}
+  /* Dice area */
+  #dice-area{display:flex;gap:10px;justify-content:center;margin:8px 0;flex-wrap:wrap;padding:0 12px}
+  .die{width:58px;height:58px;border-radius:14px;background:linear-gradient(145deg,#f8fafc,#e2e8f0);display:flex;align-items:center;justify-content:center;font-size:28px;cursor:pointer;border:3px solid transparent;transition:transform .1s,border-color .15s;box-shadow:0 4px 14px rgba(0,0,0,.4);-webkit-tap-highlight-color:transparent;user-select:none}
+  .die.held{border-color:#8b5cf6;background:linear-gradient(145deg,#ede9fe,#ddd6fe);transform:translateY(-4px)}
+  .die.rolling{animation:shake .25s ease}
+  @keyframes shake{0%{transform:rotate(-8deg)}25%{transform:rotate(8deg)}50%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}100%{transform:rotate(0)}}
+  #roll-btn{margin:10px 0;padding:14px 44px;border-radius:999px;border:none;cursor:pointer;font-size:17px;font-weight:800;background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;box-shadow:0 6px 20px rgba(139,92,246,.4);-webkit-tap-highlight-color:transparent}
+  #roll-btn:disabled{opacity:.35;pointer-events:none}
+  #rolls-left{font-size:13px;color:#c4b5fd;margin-top:4px}
+  /* Score sheet */
+  #sheet{width:100%;max-width:420px;padding:0 12px;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .section-label{grid-column:1/-1;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#6b7280;margin-top:10px;padding:0 2px}
+  .row{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .12s}
+  .row:active,.row.preview{background:rgba(139,92,246,.18);border-color:rgba(139,92,246,.4)}
+  .row.scored{cursor:default;opacity:.6}
+  .row.scored:active{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.07)}
+  .row-name{font-size:13px;font-weight:600}
+  .row-pts{font-size:15px;font-weight:800;color:#a78bfa}
+  .row.scored .row-pts{color:#86efac}
+  /* Total */
+  #total-bar{width:100%;max-width:420px;padding:12px 14px;margin-top:10px;background:rgba(139,92,246,.15);border-radius:16px;border:1px solid rgba(139,92,246,.3);display:flex;justify-content:space-between;align-items:center}
+  #total-bar .label{font-size:14px;font-weight:700;color:#c4b5fd}
+  #total-bar .val{font-size:22px;font-weight:900;color:#fff}
+  /* End overlay */
+  #end{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:40;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+  #end h2{font-size:28px;font-weight:900}
+  #end p{font-size:15px;color:#94a3b8;text-align:center}
+  .btn{padding:13px 36px;border-radius:999px;border:none;cursor:pointer;font-size:16px;font-weight:800;background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff}
+</style>
+</head>
+<body>
+<a href="../index.html" id="back">← 首页</a>
+<h1>🎲 Five Dice</h1>
+<div id="info">摇 3 次，选格得分，填满计分表</div>
+
+<div id="dice-area">
+  <div class="die" id="d0">⚀</div>
+  <div class="die" id="d1">⚁</div>
+  <div class="die" id="d2">⚂</div>
+  <div class="die" id="d3">⚃</div>
+  <div class="die" id="d4">⚄</div>
+</div>
+<button id="roll-btn">🎲 摇骰子</button>
+<div id="rolls-left">还可以摇 3 次</div>
+
+<div id="sheet"></div>
+<div id="total-bar"><span class="label">总分</span><span class="val" id="total">0</span></div>
+
+<div id="end">
+  <h2>🎉 游戏结束</h2>
+  <p id="end-msg"></p>
+  <button class="btn" id="retry-btn">再来一局</button>
+</div>
+
+<script>
+const FACES = ['⚀','⚁','⚂','⚃','⚄','⚅'];
+let dice, held, rollsLeft, scores, roundsLeft;
+
+const CATEGORIES = [
+  // Upper section
+  {id:'ones',  name:'1 点',       section:'upper', calc: d=>sum(d,1)},
+  {id:'twos',  name:'2 点',       section:'upper', calc: d=>sum(d,2)},
+  {id:'threes',name:'3 点',       section:'upper', calc: d=>sum(d,3)},
+  {id:'fours', name:'4 点',       section:'upper', calc: d=>sum(d,4)},
+  {id:'fives', name:'5 点',       section:'upper', calc: d=>sum(d,5)},
+  {id:'sixes', name:'6 点',       section:'upper', calc: d=>sum(d,6)},
+  // Lower section
+  {id:'3kind', name:'三同',       section:'lower', calc: d=>hasKind(d,3)?totalSum(d):0},
+  {id:'4kind', name:'四同',       section:'lower', calc: d=>hasKind(d,4)?totalSum(d):0},
+  {id:'fhouse',name:'葫芦 (25)',  section:'lower', calc: d=>isFullHouse(d)?25:0},
+  {id:'sstr',  name:'小顺 (30)', section:'lower', calc: d=>hasStraight(d,4)?30:0},
+  {id:'lstr',  name:'大顺 (40)', section:'lower', calc: d=>hasStraight(d,5)?40:0},
+  {id:'chance',name:'机会',       section:'lower', calc: d=>totalSum(d)},
+  {id:'yahtz', name:'🎲 Five of a Kind (50)', section:'lower', calc: d=>hasKind(d,5)?50:0},
+];
+
+function sum(d,v){ return d.filter(x=>x===v).length*v; }
+function totalSum(d){ return d.reduce((a,b)=>a+b,0); }
+function hasKind(d,n){ return Object.values(counts(d)).some(c=>c>=n); }
+function counts(d){ const c={}; for(const v of d) c[v]=(c[v]||0)+1; return c; }
+function isFullHouse(d){ const c=Object.values(counts(d)).sort(); return JSON.stringify(c)==='[2,3]'; }
+function hasStraight(d,len){
+  const u=[...new Set(d)].sort((a,b)=>a-b);
+  let run=1,max=1;
+  for(let i=1;i<u.length;i++){ run=u[i]-u[i-1]===1?run+1:1; max=Math.max(max,run); }
+  return max>=len;
+}
+
+function newGame(){
+  dice=[1,1,1,1,1]; held=[false,false,false,false,false];
+  rollsLeft=3; scores={}; roundsLeft=13;
+  renderDice(); renderSheet(); renderRollBtn();
+  document.getElementById('total').textContent='0';
+  document.getElementById('end').style.display='none';
+}
+
+function rollDice(){
+  if(rollsLeft<=0) return;
+  SFX.tap();
+  rollsLeft--;
+  for(let i=0;i<5;i++){
+    if(!held[i]){
+      dice[i]=Math.ceil(Math.random()*6);
+      const el=document.getElementById('d'+i);
+      el.classList.add('rolling');
+      setTimeout(()=>el.classList.remove('rolling'),260);
+    }
+  }
+  setTimeout(()=>{ renderDice(); renderSheet(); renderRollBtn(); }, 270);
+}
+
+function renderDice(){
+  for(let i=0;i<5;i++){
+    const el=document.getElementById('d'+i);
+    el.textContent=FACES[dice[i]-1];
+    el.classList.toggle('held',held[i]);
+  }
+}
+
+function renderRollBtn(){
+  const btn=document.getElementById('roll-btn');
+  btn.disabled=rollsLeft<=0;
+  document.getElementById('rolls-left').textContent=rollsLeft>0?`还可以摇 ${rollsLeft} 次`:'已达摇骰上限，请选择得分格';
+}
+
+function renderSheet(){
+  const sheet=document.getElementById('sheet');
+  sheet.innerHTML='';
+  let lastSection='';
+
+  for(const cat of CATEGORIES){
+    if(cat.section!==lastSection){
+      const lbl=document.createElement('div');
+      lbl.className='section-label';
+      lbl.textContent=cat.section==='upper'?'上段（超63分+35奖励）':'下段';
+      sheet.appendChild(lbl);
+      lastSection=cat.section;
+    }
+    const row=document.createElement('div');
+    const isScored=cat.id in scores;
+    row.className='row'+(isScored?' scored':'');
+
+    const potential=cat.calc(dice);
+    if(!isScored && rollsLeft<3) row.classList.add('preview');
+
+    const name=document.createElement('div');
+    name.className='row-name';
+    name.textContent=cat.name;
+
+    const pts=document.createElement('div');
+    pts.className='row-pts';
+    if(isScored) pts.textContent=scores[cat.id];
+    else if(rollsLeft<3) pts.textContent=potential>0?'+'+potential:'0';
+    else pts.textContent='—';
+
+    row.appendChild(name); row.appendChild(pts);
+    if(!isScored){
+      row.addEventListener('click',()=>{
+        if(rollsLeft===3) return; // must roll first
+        scoreCategory(cat);
+      });
+    }
+    sheet.appendChild(row);
+  }
+  updateTotal();
+}
+
+function scoreCategory(cat){
+  scores[cat.id]=cat.calc(dice);
+  SFX.score('+'+scores[cat.id]);
+  roundsLeft--;
+  rollsLeft=3;
+  held.fill(false);
+  renderDice();
+  renderSheet();
+  renderRollBtn();
+  if(roundsLeft===0) endGame();
+}
+
+function updateTotal(){
+  const upper=CATEGORIES.filter(c=>c.section==='upper').reduce((a,c)=>a+(scores[c.id]||0),0);
+  const bonus=upper>=63?35:0;
+  const total=Object.values(scores).reduce((a,b)=>a+b,0)+bonus;
+  document.getElementById('total').textContent=total+(bonus?'(+35奖励)':'');
+  return total+bonus;
+}
+
+function endGame(){
+  const total=updateTotal();
+  const best=Math.max(total,parseInt(localStorage.getItem('yahtzee-best')||'0'));
+  localStorage.setItem('yahtzee-best',best);
+  document.getElementById('end-msg').textContent=`总分 ${total} 分 · 最高 ${best} 分`;
+  document.getElementById('end').style.display='flex';
+  if(total>=250) SFX.win(); else SFX.fail();
+}
+
+document.getElementById('roll-btn').addEventListener('click',rollDice);
+for(let i=0;i<5;i++){
+  document.getElementById('d'+i).addEventListener('click',()=>{
+    if(rollsLeft===3) return;
+    held[i]=!held[i];
+    SFX.tap();
+    renderDice();
+  });
+}
+document.getElementById('retry-btn').addEventListener('click',newGame);
+newGame();
+</script>
+</body>
+</html>

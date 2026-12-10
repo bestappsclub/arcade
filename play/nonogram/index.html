@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Nonogram 数织</title>
+<script src="../sounds.js"></script>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;min-height:100%;background:linear-gradient(160deg,#0f172a,#1e293b);font-family:system-ui,sans-serif;color:#fff;overflow-x:hidden}
+  body{display:flex;flex-direction:column;align-items:center;padding-bottom:32px}
+  #back{position:fixed;top:14px;left:16px;z-index:30;padding:8px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:#fff;font-size:13px;font-weight:700;cursor:pointer;text-decoration:none}
+  h1{margin-top:56px;font-size:24px;font-weight:900;margin-bottom:4px}
+  #sub{font-size:13px;color:#64748b;margin-bottom:10px}
+  /* Puzzle selector */
+  #puzzle-row{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;justify-content:center}
+  .pz-btn{padding:7px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:#94a3b8;font-size:13px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .pz-btn.active{background:rgba(56,189,248,.2);border-color:#38bdf8;color:#38bdf8}
+  /* Grid layout */
+  #game-wrap{display:flex;flex-direction:column;align-items:flex-end;margin:0 12px}
+  #col-clues{display:flex;align-items:flex-end}
+  #main-row{display:flex;align-items:flex-start}
+  #row-clues{display:flex;flex-direction:column;justify-content:center}
+  .clue-col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px}
+  .clue-row{display:flex;align-items:center;justify-content:flex-end;gap:2px}
+  .clue{font-size:12px;font-weight:700;color:#94a3b8;min-width:18px;text-align:center;line-height:1}
+  .clue.done{color:#4ade80}
+  #grid{display:grid;border:2px solid rgba(255,255,255,.15)}
+  .cell{border:1px solid rgba(255,255,255,.08);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .08s;position:relative}
+  .cell.filled{background:#38bdf8}
+  .cell.crossed::after{content:'✕';display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:10px;color:rgba(255,255,255,.3);position:absolute;top:0;left:0}
+  .cell.error{background:#ef4444}
+  /* Every 5th line thicker */
+  #status{margin-top:12px;font-size:15px;font-weight:700;color:#86efac;min-height:24px}
+  #action-row{display:flex;gap:10px;margin-top:10px}
+  .btn{padding:11px 26px;border-radius:999px;border:none;cursor:pointer;font-size:14px;font-weight:800;-webkit-tap-highlight-color:transparent}
+  .btn-check{background:linear-gradient(135deg,#38bdf8,#0ea5e9);color:#fff}
+  .btn-clear{background:rgba(255,255,255,.1);color:#fff}
+  .btn-new{background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff}
+  #mode-row{display:flex;gap:8px;margin-bottom:8px}
+  .mode-btn{padding:7px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:#94a3b8;font-size:13px;font-weight:700;cursor:pointer}
+  .mode-btn.active{background:rgba(56,189,248,.2);border-color:#38bdf8;color:#38bdf8}
+</style>
+</head>
+<body>
+<a href="../index.html" id="back">← 首页</a>
+<h1>🖼 Nonogram</h1>
+<div id="sub">根据数字提示填色，完成图案</div>
+
+<div id="puzzle-row"></div>
+
+<div id="mode-row">
+  <div class="mode-btn active" id="mode-fill">✏️ 填色</div>
+  <div class="mode-btn" id="mode-cross">✕ 标记</div>
+</div>
+
+<div id="game-wrap">
+  <div id="col-clues"></div>
+  <div id="main-row">
+    <div id="row-clues"></div>
+    <div id="grid"></div>
+  </div>
+</div>
+
+<div id="status"></div>
+<div id="action-row">
+  <button class="btn btn-check" id="check-btn">检查</button>
+  <button class="btn btn-clear" id="clear-btn">清空</button>
+</div>
+
+<script>
+// Puzzles: solution is 2D array, 1=filled, 0=empty
+const PUZZLES = [
+  {
+    name:'心形', size:7,
+    sol:[
+      [0,1,1,0,1,1,0],
+      [1,1,1,1,1,1,1],
+      [1,1,1,1,1,1,1],
+      [0,1,1,1,1,1,0],
+      [0,0,1,1,1,0,0],
+      [0,0,0,1,0,0,0],
+      [0,0,0,0,0,0,0],
+    ]
+  },
+  {
+    name:'房子', size:8,
+    sol:[
+      [0,0,0,1,1,0,0,0],
+      [0,0,1,1,1,1,0,0],
+      [0,1,1,1,1,1,1,0],
+      [1,1,1,1,1,1,1,1],
+      [0,1,1,1,1,1,1,0],
+      [0,1,1,0,0,1,1,0],
+      [0,1,1,0,0,1,1,0],
+      [0,1,1,1,1,1,1,0],
+    ]
+  },
+  {
+    name:'鱼', size:8,
+    sol:[
+      [0,0,0,0,0,1,0,1],
+      [0,0,0,0,1,0,0,0],
+      [0,0,0,1,1,1,0,0],
+      [0,1,1,1,1,1,1,0],
+      [1,1,1,1,1,1,1,1],
+      [0,1,1,1,1,1,1,0],
+      [0,0,0,1,1,1,0,0],
+      [0,0,0,0,1,0,0,0],
+    ]
+  },
+  {
+    name:'星星', size:9,
+    sol:[
+      [0,0,0,0,1,0,0,0,0],
+      [0,0,0,1,1,1,0,0,0],
+      [1,1,1,1,1,1,1,1,1],
+      [0,1,1,1,1,1,1,1,0],
+      [0,0,1,1,1,1,1,0,0],
+      [0,1,1,0,1,0,1,1,0],
+      [0,1,0,0,0,0,0,1,0],
+      [1,0,0,0,0,0,0,0,1],
+      [0,0,0,0,0,0,0,0,0],
+    ]
+  },
+  {
+    name:'飞机', size:10,
+    sol:[
+      [0,0,0,0,1,1,0,0,0,0],
+      [0,0,0,0,1,1,0,0,0,0],
+      [0,0,0,1,1,1,1,0,0,0],
+      [0,0,0,1,1,1,1,0,0,0],
+      [1,1,1,1,1,1,1,1,1,1],
+      [1,1,1,1,1,1,1,1,1,1],
+      [0,0,0,1,1,1,1,0,0,0],
+      [0,0,0,0,1,1,0,0,0,0],
+      [0,0,0,1,1,1,1,0,0,0],
+      [0,0,1,1,0,0,1,1,0,0],
+    ]
+  },
+];
+
+let currentPuzzle=0, grid, mode='fill', N, CELL;
+
+function getClues(lines){
+  return lines.map(line=>{
+    const clues=[];let run=0;
+    for(const v of line){ if(v) run++; else{ if(run) clues.push(run); run=0; } }
+    if(run) clues.push(run);
+    return clues.length?clues:[0];
+  });
+}
+
+function loadPuzzle(idx){
+  currentPuzzle=idx;
+  const pz=PUZZLES[idx];
+  N=pz.size;
+  CELL=Math.min(38,Math.floor((window.innerWidth-100)/(N)));
+  grid=Array.from({length:N},()=>new Array(N).fill(0)); // 0=empty,1=filled,2=crossed
+  renderAll();
+  document.getElementById('status').textContent='';
+  document.querySelectorAll('.pz-btn').forEach((b,i)=>b.classList.toggle('active',i===idx));
+}
+
+function renderAll(){
+  const pz=PUZZLES[currentPuzzle];
+  const rowClues=getClues(pz.sol);
+  const colClues=getClues(pz.sol[0].map((_,c)=>pz.sol.map(r=>r[c])));
+
+  // Col clues
+  const colEl=document.getElementById('col-clues');
+  colEl.style.marginLeft=(Math.max(...rowClues.map(c=>c.length))*18)+'px';
+  colEl.innerHTML='';
+  for(let c=0;c<N;c++){
+    const div=document.createElement('div');
+    div.className='clue-col';
+    div.style.width=CELL+'px';
+    for(const n of colClues[c]){
+      const s=document.createElement('span');
+      s.className='clue';
+      s.textContent=n;
+      div.appendChild(s);
+    }
+    colEl.appendChild(div);
+  }
+
+  // Row clues
+  const rowEl=document.getElementById('row-clues');
+  rowEl.innerHTML='';
+  const maxClueCols=Math.max(...rowClues.map(c=>c.length));
+  for(let r=0;r<N;r++){
+    const div=document.createElement('div');
+    div.className='clue-row';
+    div.style.height=CELL+'px';
+    div.style.width=(maxClueCols*18)+'px';
+    // pad left
+    for(let p=0;p<maxClueCols-rowClues[r].length;p++){
+      const s=document.createElement('span');
+      s.className='clue';
+      s.textContent='';
+      div.appendChild(s);
+    }
+    for(const n of rowClues[r]){
+      const s=document.createElement('span');
+      s.className='clue';
+      s.textContent=n;
+      div.appendChild(s);
+    }
+    rowEl.appendChild(div);
+  }
+
+  // Grid
+  const gridEl=document.getElementById('grid');
+  gridEl.style.gridTemplateColumns=`repeat(${N},${CELL}px)`;
+  gridEl.innerHTML='';
+  for(let r=0;r<N;r++){
+    for(let c=0;c<N;c++){
+      const cell=document.createElement('div');
+      cell.className='cell';
+      cell.style.width=CELL+'px';
+      cell.style.height=CELL+'px';
+      // Bold every 5th border
+      if(c%5===0) cell.style.borderLeftWidth='2px';
+      if(r%5===0) cell.style.borderTopWidth='2px';
+      applyCell(cell,grid[r][c]);
+      cell.addEventListener('click',()=>toggleCell(r,c,cell));
+      gridEl.appendChild(cell);
+    }
+  }
+}
+
+function applyCell(el,v){
+  el.className='cell';
+  if(v===1) el.classList.add('filled');
+  else if(v===2) el.classList.add('crossed');
+}
+
+function toggleCell(r,c,el){
+  if(mode==='fill'){
+    grid[r][c]=grid[r][c]===1?0:1;
+  } else {
+    grid[r][c]=grid[r][c]===2?0:2;
+  }
+  applyCell(el,grid[r][c]);
+  SFX.tap();
+}
+
+function checkWin(){
+  const pz=PUZZLES[currentPuzzle];
+  for(let r=0;r<N;r++)
+    for(let c=0;c<N;c++)
+      if((grid[r][c]===1?1:0)!==pz.sol[r][c]) return false;
+  return true;
+}
+
+document.getElementById('check-btn').addEventListener('click',()=>{
+  if(checkWin()){
+    SFX.win();
+    document.getElementById('status').textContent='🎉 完成！图案正确！';
+    // Highlight errors green
+  } else {
+    SFX.bump();
+    // Highlight errors
+    const pz=PUZZLES[currentPuzzle];
+    const cells=document.getElementById('grid').children;
+    let errors=0;
+    for(let r=0;r<N;r++){
+      for(let c=0;c<N;c++){
+        const el=cells[r*N+c];
+        if(grid[r][c]===1 && pz.sol[r][c]===0){ el.classList.add('error'); errors++; }
+        else el.classList.remove('error');
+      }
+    }
+    document.getElementById('status').textContent=`❌ 有 ${errors} 处错误`;
+  }
+});
+
+document.getElementById('clear-btn').addEventListener('click',()=>{
+  for(let r=0;r<N;r++) grid[r].fill(0);
+  renderAll();
+  document.getElementById('status').textContent='';
+  SFX.tap();
+});
+
+document.getElementById('mode-fill').addEventListener('click',()=>{
+  mode='fill';
+  document.getElementById('mode-fill').classList.add('active');
+  document.getElementById('mode-cross').classList.remove('active');
+  SFX.tap();
+});
+document.getElementById('mode-cross').addEventListener('click',()=>{
+  mode='cross';
+  document.getElementById('mode-cross').classList.add('active');
+  document.getElementById('mode-fill').classList.remove('active');
+  SFX.tap();
+});
+
+// Build puzzle selector
+const pzRow=document.getElementById('puzzle-row');
+PUZZLES.forEach((p,i)=>{
+  const btn=document.createElement('div');
+  btn.className='pz-btn'+(i===0?' active':'');
+  btn.textContent=p.name+' '+p.size+'×'+p.size;
+  btn.addEventListener('click',()=>{ SFX.tap(); loadPuzzle(i); });
+  pzRow.appendChild(btn);
+});
+
+loadPuzzle(0);
+</script>
+</body>
+</html>

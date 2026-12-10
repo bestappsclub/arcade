@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Blackjack 21点</title>
+<script src="../sounds.js"></script>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;min-height:100%;background:#14532d;font-family:system-ui,sans-serif;color:#fff;overflow-x:hidden}
+  body{display:flex;flex-direction:column;align-items:center;padding:0 0 120px}
+  #back{position:fixed;top:14px;left:16px;z-index:30;padding:8px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:#fff;font-size:13px;font-weight:700;cursor:pointer;text-decoration:none}
+  #top{width:100%;max-width:480px;display:flex;justify-content:space-between;align-items:center;padding:56px 16px 8px}
+  #chips-box{font-size:15px;color:#fbbf24;font-weight:700}
+  #round-box{font-size:13px;color:#86efac}
+  .area{width:100%;max-width:480px;padding:8px 16px}
+  .area-label{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.5);margin-bottom:8px}
+  .hand{display:flex;flex-wrap:wrap;gap:8px;min-height:100px;align-items:flex-end}
+  .card{width:58px;height:84px;border-radius:10px;border:2px solid rgba(255,255,255,.15);display:flex;flex-direction:column;justify-content:space-between;padding:5px 6px;font-weight:900;font-size:16px;box-shadow:0 4px 18px rgba(0,0,0,.5);transition:transform .18s ease}
+  .card.red{background:#fff;color:#dc2626}
+  .card.black{background:#fff;color:#111}
+  .card.face-down{background:linear-gradient(135deg,#1e3a8a,#312e81);border-color:rgba(255,255,255,.2)}
+  .card .suit{font-size:22px;text-align:center;line-height:1}
+  .score-badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;background:rgba(0,0,0,.4);margin-top:8px}
+  #msg-box{width:100%;max-width:480px;padding:0 16px;min-height:48px;display:flex;align-items:center;justify-content:center}
+  #msg{font-size:20px;font-weight:900;letter-spacing:-.02em}
+  #bet-area{width:100%;max-width:480px;padding:8px 16px}
+  #bet-label{font-size:13px;color:rgba(255,255,255,.6);margin-bottom:10px;text-align:center}
+  .chip-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .chip{width:54px;height:54px;border-radius:50%;border:3px dashed rgba(255,255,255,.4);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .chip.c5{background:#ef4444}
+  .chip.c25{background:#3b82f6}
+  .chip.c100{background:#8b5cf6}
+  .chip.c500{background:#f59e0b;color:#1c1917}
+  #current-bet{text-align:center;margin-top:10px;font-size:18px;font-weight:800;color:#fbbf24}
+  #btns{position:fixed;bottom:0;left:0;right:0;padding:12px 16px 28px;background:linear-gradient(to top,rgba(0,0,0,.7),transparent);display:flex;gap:10px;justify-content:center;z-index:20}
+  .btn{padding:14px 28px;border-radius:999px;border:none;cursor:pointer;font-size:16px;font-weight:800;-webkit-tap-highlight-color:transparent}
+  .btn-deal{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;flex:1;max-width:160px}
+  .btn-hit{background:linear-gradient(135deg,#38bdf8,#0ea5e9);color:#fff;flex:1;max-width:120px}
+  .btn-stand{background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;flex:1;max-width:120px}
+  .btn-dbl{background:linear-gradient(135deg,#8b5cf6,#7c3aed);color:#fff;flex:1;max-width:120px}
+  .btn-clear{background:rgba(255,255,255,.12);color:#fff;flex:1;max-width:100px}
+  .btn:disabled{opacity:.35;pointer-events:none}
+  .divider{width:100%;max-width:480px;height:1px;background:rgba(255,255,255,.1);margin:4px 0}
+</style>
+</head>
+<body>
+<a href="../index.html" id="back">← 首页</a>
+<div id="top">
+  <div id="chips-box">筹码：<span id="chips">1000</span></div>
+  <div id="round-box">第 <span id="round">1</span> 局</div>
+</div>
+
+<div class="area">
+  <div class="area-label">庄家 <span class="score-badge" id="d-score">?</span></div>
+  <div class="hand" id="dealer-hand"></div>
+</div>
+<div class="divider"></div>
+<div class="area">
+  <div class="area-label">玩家 <span class="score-badge" id="p-score">0</span></div>
+  <div class="hand" id="player-hand"></div>
+</div>
+
+<div id="msg-box"><div id="msg"></div></div>
+
+<div id="bet-area">
+  <div id="bet-label">点击筹码下注</div>
+  <div class="chip-row">
+    <div class="chip c5" data-v="5">5</div>
+    <div class="chip c25" data-v="25">25</div>
+    <div class="chip c100" data-v="100">100</div>
+    <div class="chip c500" data-v="500">500</div>
+  </div>
+  <div id="current-bet">下注：<span id="bet-display">0</span></div>
+</div>
+
+<div id="btns">
+  <button class="btn btn-deal" id="deal-btn">发牌</button>
+  <button class="btn btn-hit" id="hit-btn" style="display:none">补牌</button>
+  <button class="btn btn-stand" id="stand-btn" style="display:none">停牌</button>
+  <button class="btn btn-dbl" id="dbl-btn" style="display:none">加倍</button>
+  <button class="btn btn-clear" id="clear-btn" style="display:none">清注</button>
+</div>
+
+<script>
+const SUITS = ['♠','♥','♦','♣'];
+const RANKS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const RED = new Set(['♥','♦']);
+
+let chips = 1000, bet = 0, round = 1;
+let deck, playerHand, dealerHand, gamePhase = 'bet'; // bet | play | end
+
+// DOM refs
+const dHand = document.getElementById('dealer-hand');
+const pHand = document.getElementById('player-hand');
+const dScore = document.getElementById('d-score');
+const pScore = document.getElementById('p-score');
+const msg = document.getElementById('msg');
+const chipsEl = document.getElementById('chips');
+const betDisp = document.getElementById('bet-display');
+const roundEl = document.getElementById('round');
+
+function buildDeck() {
+  const d = [];
+  for (const s of SUITS) for (const r of RANKS) d.push({s, r});
+  for (let i = d.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [d[i], d[j]] = [d[j], d[i]];
+  }
+  return d;
+}
+
+function cardValue(r) {
+  if (['J','Q','K'].includes(r)) return 10;
+  if (r === 'A') return 11;
+  return parseInt(r);
+}
+
+function handTotal(hand) {
+  let total = 0, aces = 0;
+  for (const c of hand) {
+    if (!c.hidden) {
+      total += cardValue(c.r);
+      if (c.r === 'A') aces++;
+    }
+  }
+  while (total > 21 && aces > 0) { total -= 10; aces--; }
+  return total;
+}
+
+function handTotalFull(hand) {
+  let total = 0, aces = 0;
+  for (const c of hand) {
+    total += cardValue(c.r);
+    if (c.r === 'A') aces++;
+  }
+  while (total > 21 && aces > 0) { total -= 10; aces--; }
+  return total;
+}
+
+function renderCard(c) {
+  const div = document.createElement('div');
+  if (c.hidden) {
+    div.className = 'card face-down';
+    return div;
+  }
+  div.className = 'card ' + (RED.has(c.s) ? 'red' : 'black');
+  div.innerHTML = `<span>${c.r}</span><span class="suit">${c.s}</span><span style="align-self:flex-end;transform:rotate(180deg)">${c.r}</span>`;
+  return div;
+}
+
+function renderHands(revealDealer = false) {
+  dHand.innerHTML = '';
+  pHand.innerHTML = '';
+  for (const c of dealerHand) dHand.appendChild(renderCard(revealDealer ? {...c, hidden:false} : c));
+  for (const c of playerHand) pHand.appendChild(renderCard(c));
+
+  const pt = handTotal(playerHand);
+  pScore.textContent = pt;
+  pScore.style.background = pt > 21 ? 'rgba(220,38,38,.6)' : 'rgba(0,0,0,.4)';
+
+  if (revealDealer) {
+    const dt = handTotalFull(dealerHand);
+    dScore.textContent = dt;
+    dScore.style.background = dt > 21 ? 'rgba(220,38,38,.6)' : 'rgba(0,0,0,.4)';
+  } else {
+    dScore.textContent = '?';
+    dScore.style.background = 'rgba(0,0,0,.4)';
+  }
+}
+
+function setBtns(phase) {
+  const deal = document.getElementById('deal-btn');
+  const hit = document.getElementById('hit-btn');
+  const stand = document.getElementById('stand-btn');
+  const dbl = document.getElementById('dbl-btn');
+  const clr = document.getElementById('clear-btn');
+  if (phase === 'bet') {
+    deal.style.display = ''; hit.style.display = 'none';
+    stand.style.display = 'none'; dbl.style.display = 'none'; clr.style.display = '';
+  } else {
+    deal.style.display = 'none'; hit.style.display = '';
+    stand.style.display = ''; clr.style.display = 'none';
+    dbl.style.display = playerHand && playerHand.length === 2 && chips >= bet ? '' : 'none';
+  }
+}
+
+function setMsg(text, color = '#fff') {
+  msg.textContent = text;
+  msg.style.color = color;
+}
+
+// Betting
+document.querySelectorAll('.chip').forEach(el => {
+  el.addEventListener('click', () => {
+    if (gamePhase !== 'bet') return;
+    const v = parseInt(el.dataset.v);
+    if (chips - bet < v) return;
+    bet += v;
+    betDisp.textContent = bet;
+    SFX.tap();
+  });
+});
+document.getElementById('clear-btn').addEventListener('click', () => {
+  if (gamePhase !== 'bet') return;
+  bet = 0; betDisp.textContent = 0; SFX.tap();
+});
+
+// Deal
+document.getElementById('deal-btn').addEventListener('click', () => {
+  if (bet === 0) { setMsg('请先下注！', '#fbbf24'); return; }
+  if (chips < bet) { setMsg('筹码不足！', '#f87171'); return; }
+  chips -= bet;
+  chipsEl.textContent = chips;
+  deck = buildDeck();
+  playerHand = [deck.pop(), deck.pop()];
+  dealerHand = [{...deck.pop()}, {...deck.pop(), hidden: true}];
+  gamePhase = 'play';
+  renderHands();
+  setBtns('play');
+  setMsg('');
+  SFX.flip();
+
+  // Check natural blackjack
+  if (handTotal(playerHand) === 21) {
+    setTimeout(stand, 400);
+  }
+});
+
+// Hit
+document.getElementById('hit-btn').addEventListener('click', () => {
+  if (gamePhase !== 'play') return;
+  playerHand.push(deck.pop());
+  SFX.flip();
+  renderHands();
+  setBtns('play');
+  const pt = handTotal(playerHand);
+  if (pt > 21) {
+    SFX.fail();
+    endRound('bust');
+  } else if (pt === 21) {
+    stand();
+  }
+});
+
+// Stand
+document.getElementById('stand-btn').addEventListener('click', stand);
+
+// Double down
+document.getElementById('dbl-btn').addEventListener('click', () => {
+  if (gamePhase !== 'play') return;
+  chips -= bet;
+  bet *= 2;
+  chipsEl.textContent = chips;
+  betDisp.textContent = bet;
+  playerHand.push(deck.pop());
+  SFX.flip();
+  renderHands();
+  const pt = handTotal(playerHand);
+  if (pt > 21) { SFX.fail(); endRound('bust'); }
+  else stand();
+});
+
+function stand() {
+  gamePhase = 'dealer';
+  // Dealer draws to 17
+  dealerHand.forEach(c => c.hidden = false);
+  renderHands(true);
+  setTimeout(dealerDraw, 400);
+}
+
+function dealerDraw() {
+  const dt = handTotalFull(dealerHand);
+  if (dt < 17) {
+    dealerHand.push(deck.pop());
+    SFX.flip();
+    renderHands(true);
+    setTimeout(dealerDraw, 500);
+  } else {
+    endRound('normal');
+  }
+}
+
+function endRound(type) {
+  gamePhase = 'end';
+  setBtns('bet');
+  const pt = handTotal(playerHand);
+  const dt = handTotalFull(dealerHand);
+  renderHands(true);
+
+  let result, gain = 0;
+  if (type === 'bust') {
+    result = '💥 爆牌！'; gain = 0;
+  } else if (dt > 21) {
+    result = '🎉 庄家爆牌，你赢了！'; gain = bet * 2;
+  } else if (pt === 21 && playerHand.length === 2) {
+    result = '🃏 Blackjack！'; gain = Math.floor(bet * 2.5);
+  } else if (pt > dt) {
+    result = '✅ 你赢了！'; gain = bet * 2;
+  } else if (pt === dt) {
+    result = '🤝 平局'; gain = bet;
+  } else {
+    result = '❌ 庄家赢了'; gain = 0;
+  }
+
+  chips += gain;
+  chipsEl.textContent = chips;
+  const netStr = gain > bet ? '+' + (gain - bet) : gain === bet ? '±0' : '-' + bet;
+  setMsg(result, gain >= bet ? '#4ade80' : '#f87171');
+  if (gain > bet) { SFX.win(); SFX.score(netStr); }
+  else if (gain === bet) SFX.tap();
+  else SFX.fail();
+
+  bet = 0;
+  betDisp.textContent = 0;
+  roundEl.textContent = ++round;
+
+  if (chips <= 0) {
+    setTimeout(() => {
+      setMsg('筹码用完了！刷新重新开始', '#f87171');
+      chips = 1000; chipsEl.textContent = chips;
+    }, 1800);
+  }
+}
+</script>
+</body>
+</html>

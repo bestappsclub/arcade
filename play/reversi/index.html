@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Reversi 黑白棋</title>
+<script src="../sounds.js"></script>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;min-height:100%;background:linear-gradient(160deg,#064e3b,#022c22);font-family:system-ui,sans-serif;color:#fff;display:flex;flex-direction:column;align-items:center}
+  #back{position:fixed;top:14px;left:16px;z-index:30;padding:8px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:#fff;font-size:13px;font-weight:700;cursor:pointer;text-decoration:none}
+  h1{margin-top:56px;font-size:26px;font-weight:900;letter-spacing:-.03em}
+  #scorebar{display:flex;gap:28px;align-items:center;margin:10px 0 14px;font-size:15px;font-weight:700}
+  .sc{display:flex;align-items:center;gap:8px}
+  .dot{width:20px;height:20px;border-radius:50%}
+  .dot.b{background:#111;border:2px solid #fff}
+  .dot.w{background:#fff;border:2px solid #888}
+  #board-wrap{position:relative;padding:8px;background:rgba(0,0,0,.3);border-radius:12px}
+  #board{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;background:#166534;padding:3px;border-radius:8px}
+  .cell{width:min(10vw,52px);height:min(10vw,52px);background:#15803d;border-radius:5px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .12s;-webkit-tap-highlight-color:transparent;position:relative}
+  .cell:active{background:#16a34a}
+  .cell.hint::after{content:'';width:28%;height:28%;border-radius:50%;background:rgba(255,255,255,.3);position:absolute}
+  .piece{width:76%;height:76%;border-radius:50%;box-shadow:0 3px 10px rgba(0,0,0,.5);transition:transform .15s ease}
+  .piece.black{background:radial-gradient(circle at 35% 30%,#555,#000)}
+  .piece.white{background:radial-gradient(circle at 35% 30%,#fff,#ccc)}
+  #status{margin:12px 0 4px;font-size:15px;font-weight:700;color:#86efac;min-height:24px}
+  #new-btn{margin:12px 0 24px;padding:12px 36px;border-radius:999px;border:none;cursor:pointer;font-size:15px;font-weight:800;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff}
+  #diff{margin-bottom:8px;display:flex;gap:8px;font-size:13px}
+  .diff-btn{padding:6px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .diff-btn.active{background:rgba(34,197,94,.35);border-color:#22c55e}
+</style>
+</head>
+<body>
+<a href="../index.html" id="back">← 首页</a>
+<h1>⚫ Reversi</h1>
+<div id="scorebar">
+  <div class="sc"><div class="dot b"></div><span id="b-cnt">2</span> 黑</div>
+  <div style="color:#86efac">VS</div>
+  <div class="sc"><div class="dot w"></div><span id="w-cnt">2</span> 白（AI）</div>
+</div>
+<div id="diff">
+  <div class="diff-btn active" data-d="1">简单</div>
+  <div class="diff-btn" data-d="3">普通</div>
+  <div class="diff-btn" data-d="5">困难</div>
+</div>
+<div id="board-wrap"><div id="board"></div></div>
+<div id="status">轮到你（黑）</div>
+<button id="new-btn">新游戏</button>
+
+<script>
+const N = 8;
+const DIRS = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+let board, turn, running, depth = 1;
+
+function newGame() {
+  board = Array.from({length:N}, () => new Array(N).fill(0));
+  board[3][3] = 1; board[4][4] = 1;
+  board[3][4] = -1; board[4][3] = -1;
+  turn = -1; // -1=black(player), 1=white(AI)
+  running = true;
+  render();
+  updateStatus('轮到你（黑）');
+}
+
+function inBounds(r, c) { return r >= 0 && r < N && c >= 0 && c < N; }
+
+function flips(b, r, c, player) {
+  if (b[r][c] !== 0) return [];
+  const result = [];
+  for (const [dr, dc] of DIRS) {
+    const line = [];
+    let nr = r + dr, nc = c + dc;
+    while (inBounds(nr, nc) && b[nr][nc] === -player) {
+      line.push([nr, nc]);
+      nr += dr; nc += dc;
+    }
+    if (line.length && inBounds(nr, nc) && b[nr][nc] === player) {
+      result.push(...line);
+    }
+  }
+  return result;
+}
+
+function validMoves(b, player) {
+  const moves = [];
+  for (let r = 0; r < N; r++)
+    for (let c = 0; c < N; c++)
+      if (flips(b, r, c, player).length > 0) moves.push([r, c]);
+  return moves;
+}
+
+function applyMove(b, r, c, player) {
+  const nb = b.map(row => [...row]);
+  nb[r][c] = player;
+  for (const [fr, fc] of flips(nb, r, c, player)) nb[fr][fc] = player;
+  return nb;
+}
+
+function count(b) {
+  let bl = 0, wh = 0;
+  for (const row of b) for (const v of row) { if (v === -1) bl++; if (v === 1) wh++; }
+  return [bl, wh];
+}
+
+// Simple heuristic: mobility + positional weights
+const WEIGHTS = [
+  [120,-20, 20,  5,  5, 20,-20,120],
+  [-20,-40, -5, -5, -5, -5,-40,-20],
+  [ 20, -5, 15,  3,  3, 15, -5, 20],
+  [  5, -5,  3,  3,  3,  3, -5,  5],
+  [  5, -5,  3,  3,  3,  3, -5,  5],
+  [ 20, -5, 15,  3,  3, 15, -5, 20],
+  [-20,-40, -5, -5, -5, -5,-40,-20],
+  [120,-20, 20,  5,  5, 20,-20,120],
+];
+
+function evaluate(b) {
+  let score = 0;
+  for (let r = 0; r < N; r++)
+    for (let c = 0; c < N; c++)
+      score += b[r][c] * WEIGHTS[r][c];
+  score += validMoves(b, 1).length * 10 - validMoves(b, -1).length * 10;
+  return score;
+}
+
+function minimax(b, d, alpha, beta, player) {
+  const moves = validMoves(b, player);
+  if (d === 0 || moves.length === 0) return evaluate(b);
+  if (player === 1) {
+    let best = -Infinity;
+    for (const [r, c] of moves) {
+      const val = minimax(applyMove(b, r, c, player), d-1, alpha, beta, -player);
+      best = Math.max(best, val);
+      alpha = Math.max(alpha, val);
+      if (beta <= alpha) break;
+    }
+    return best;
+  } else {
+    let best = Infinity;
+    for (const [r, c] of moves) {
+      const val = minimax(applyMove(b, r, c, player), d-1, alpha, beta, -player);
+      best = Math.min(best, val);
+      beta = Math.min(beta, val);
+      if (beta <= alpha) break;
+    }
+    return best;
+  }
+}
+
+function aiMove() {
+  const moves = validMoves(board, 1);
+  if (!moves.length) return;
+  let best = -Infinity, bestMove = moves[0];
+  for (const [r, c] of moves) {
+    const val = minimax(applyMove(board, r, c, 1), depth - 1, -Infinity, Infinity, -1);
+    if (val > best) { best = val; bestMove = [r, c]; }
+  }
+  const [r, c] = bestMove;
+  board = applyMove(board, r, c, 1);
+  SFX.bump();
+  turn = -1;
+  render();
+  checkEnd();
+}
+
+function playerMove(r, c) {
+  if (!running || turn !== -1) return;
+  const f = flips(board, r, c, -1);
+  if (!f.length) return;
+  board = applyMove(board, r, c, -1);
+  SFX.tap();
+  turn = 1;
+  render();
+  if (checkEnd()) return;
+  const aiMoves = validMoves(board, 1);
+  if (!aiMoves.length) { turn = -1; render(); updateStatus('AI无子可下，轮到你'); return; }
+  updateStatus('AI 思考中…');
+  setTimeout(aiMove, 400);
+}
+
+function checkEnd() {
+  const bMoves = validMoves(board, -1);
+  const wMoves = validMoves(board, 1);
+  if (bMoves.length === 0 && wMoves.length === 0) {
+    running = false;
+    const [bl, wh] = count(board);
+    if (bl > wh) { SFX.win(); updateStatus(`🎉 你赢了！黑 ${bl} vs 白 ${wh}`); }
+    else if (wh > bl) { SFX.fail(); updateStatus(`❌ AI赢了！黑 ${bl} vs 白 ${wh}`); }
+    else { SFX.tap(); updateStatus(`🤝 平局！${bl} : ${wh}`); }
+    return true;
+  }
+  return false;
+}
+
+function updateStatus(s) { document.getElementById('status').textContent = s; }
+
+function render() {
+  const bdEl = document.getElementById('board');
+  bdEl.innerHTML = '';
+  const moves = turn === -1 ? validMoves(board, -1).map(([r,c]) => r*N+c) : [];
+  const [bl, wh] = count(board);
+  document.getElementById('b-cnt').textContent = bl;
+  document.getElementById('w-cnt').textContent = wh;
+
+  for (let r = 0; r < N; r++) {
+    for (let c = 0; c < N; c++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell' + (moves.includes(r*N+c) ? ' hint' : '');
+      const v = board[r][c];
+      if (v !== 0) {
+        const p = document.createElement('div');
+        p.className = 'piece ' + (v === -1 ? 'black' : 'white');
+        cell.appendChild(p);
+      }
+      cell.addEventListener('click', () => playerMove(r, c));
+      bdEl.appendChild(cell);
+    }
+  }
+  if (running && turn === -1) updateStatus('轮到你（黑）');
+}
+
+// Difficulty
+document.querySelectorAll('.diff-btn').forEach(el => {
+  el.addEventListener('click', () => {
+    document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    depth = parseInt(el.dataset.d);
+    SFX.tap();
+    newGame();
+  });
+});
+
+document.getElementById('new-btn').addEventListener('click', () => { SFX.tap(); newGame(); });
+newGame();
+</script>
+</body>
+</html>

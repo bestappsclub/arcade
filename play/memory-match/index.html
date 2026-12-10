@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Memory Match</title>
+<style>
+:root{--bg:#04111b;--panel:#0b1727cc;--text:#e5eefb;--muted:#8ca0b8}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;background:radial-gradient(circle at top,#1a1045 0,#04111b 58%,#01060b 100%);color:var(--text);overflow:hidden}
+body{display:flex;align-items:center;justify-content:center;padding:14px}
+#app{width:min(94vw,580px);display:grid;gap:14px}
+.top{display:flex;justify-content:space-between;align-items:end;gap:10px}
+.title{font-size:clamp(30px,5vw,48px);font-weight:900;letter-spacing:-.05em}
+.sub{font-size:13px;color:var(--muted)}
+.hud{display:flex;gap:10px}
+.card{background:var(--panel);border:1px solid #ffffff14;border-radius:18px;padding:10px 14px;min-width:80px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.label{font-size:11px;letter-spacing:.18em;color:var(--muted)}
+.value{font-size:22px;font-weight:800}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;perspective:800px}
+.fc{aspect-ratio:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.inner{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .35s ease;border-radius:16px}
+.fc.flipped .inner,.fc.matched .inner{transform:rotateY(180deg)}
+.front,.back{position:absolute;inset:0;border-radius:16px;display:flex;align-items:center;justify-content:center;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.front{background:linear-gradient(135deg,#1e3a8a,#1d4ed8);border:1px solid #3b82f680;font-size:clamp(28px,5vw,40px)}
+.back{background:linear-gradient(135deg,#1e293b,#0f172a);border:1px solid #ffffff14;transform:rotateY(180deg);font-size:clamp(28px,5vw,40px)}
+.fc.matched .back{border-color:#22c55e66;background:linear-gradient(135deg,#14532d,#166534)}
+.controls{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.hint{font-size:13px;color:var(--muted)}
+button{border:none;border-radius:999px;padding:10px 16px;font-weight:800;background:linear-gradient(135deg,#38bdf8,#8b5cf6);color:white;cursor:pointer}
+.overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#020617b8;backdrop-filter:blur(8px)}
+.panel{background:#0b1220;border:1px solid #ffffff14;padding:26px;border-radius:24px;text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.45)}
+.panel h2{margin:0 0 8px;font-size:30px}.panel p{margin:0 0 16px;color:var(--muted)}
+.bk{position:fixed;top:12px;left:12px;z-index:9999;background:rgba(10,16,30,.85);border:1px solid rgba(255,255,255,.14);border-radius:999px;color:rgba(255,255,255,.7);text-decoration:none;font-size:12px;font-weight:700;padding:7px 14px;backdrop-filter:blur(8px)}
+.bk:hover{color:#fff}
+</style>
+<script src="../sounds.js"></script>
+</head>
+<body>
+<a class="bk" href="../index.html">← 首页</a>
+<div id="app">
+  <div class="top">
+    <div>
+      <div class="title">Memory Match</div>
+      <div class="sub">翻牌配对，用最少步骤找出所有对。</div>
+    </div>
+    <div class="hud">
+      <div class="card"><div class="label">步数</div><div class="value" id="moves">0</div></div>
+      <div class="card"><div class="label">已配对</div><div class="value" id="matched">0/8</div></div>
+    </div>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="controls">
+    <span class="hint">点击卡片翻面，找出所有 8 对。</span>
+    <button id="restart">重新开始</button>
+  </div>
+</div>
+<div class="overlay" id="overlay">
+  <div class="panel">
+    <h2>完成！</h2>
+    <p id="endText"></p>
+    <button id="again">再来一局</button>
+  </div>
+</div>
+<script>
+const EMOJIS=['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼'];
+const gridEl=document.getElementById('grid'),movesEl=document.getElementById('moves'),matchedEl=document.getElementById('matched'),overlay=document.getElementById('overlay');
+let cards,flipped,matched,moves,lock;
+
+function shuffle(arr){for(let i=arr.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[arr[i],arr[j]]=[arr[j],arr[i]];}return arr;}
+
+function init(){
+  const deck=shuffle([...EMOJIS,...EMOJIS]);
+  flipped=[];matched=0;moves=0;lock=false;
+  movesEl.textContent='0';matchedEl.textContent='0/8';
+  overlay.style.display='none';
+  gridEl.innerHTML='';
+  cards=deck.map((emoji,i)=>{
+    const fc=document.createElement('div');
+    fc.className='fc';
+    fc.innerHTML=`<div class="inner"><div class="front">🃏</div><div class="back">${emoji}</div></div>`;
+    fc.dataset.emoji=emoji;
+    fc.dataset.idx=i;
+    fc.addEventListener('click',()=>flip(fc));
+    gridEl.appendChild(fc);
+    return fc;
+  });
+}
+
+function flip(fc){
+  if(lock||fc.classList.contains('flipped')||fc.classList.contains('matched'))return;
+  fc.classList.add('flipped');SFX.flip();
+  flipped.push(fc);
+  if(flipped.length===2){
+    lock=true;moves++;movesEl.textContent=moves;
+    const [a,b]=flipped;
+    if(a.dataset.emoji===b.dataset.emoji){
+      setTimeout(()=>{SFX.score('+10');a.classList.add('matched');b.classList.add('matched');matched++;matchedEl.textContent=`${matched}/8`;flipped=[];lock=false;if(matched===8)win();},400);
+    } else {
+      setTimeout(()=>{a.classList.remove('flipped');b.classList.remove('flipped');flipped=[];lock=false;},900);
+    }
+  }
+}
+
+function win(){
+  SFX.win();
+  overlay.style.display='flex';
+  document.getElementById('endText').textContent=`你用了 ${moves} 步完成！${moves<=16?'🏆 太厉害了！':moves<=22?'👍 很不错！':'继续加油！'}`;
+}
+
+document.getElementById('restart').onclick=init;
+document.getElementById('again').onclick=init;
+init();
+</script>
+</body>
+</html>

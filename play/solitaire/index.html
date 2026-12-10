@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Solitaire</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:system-ui,-apple-system,sans-serif;background:radial-gradient(circle at top,#14330a 0,#04111b 55%,#01060b 100%);overflow:hidden;touch-action:none}
+body{display:flex;align-items:center;justify-content:center;padding:8px}
+#app{width:min(98vw,640px);display:grid;gap:8px}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.title{font-size:clamp(22px,4vw,36px);font-weight:900;letter-spacing:-.04em;color:#e5eefb}
+.stats{display:flex;gap:8px}
+.stat{background:rgba(11,23,39,.8);border:1px solid #ffffff14;border-radius:14px;padding:6px 10px;text-align:center;min-width:56px}
+.slabel{font-size:9px;letter-spacing:.18em;color:#8ca0b8}
+.sval{font-size:16px;font-weight:800;color:#e5eefb}
+canvas{width:100%;height:auto;display:block;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.controls{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hint{font-size:12px;color:#8ca0b8}
+button{border:none;border-radius:999px;padding:8px 14px;font-weight:800;background:linear-gradient(135deg,#38bdf8,#8b5cf6);color:white;cursor:pointer;font-size:12px}
+.overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#000000c0;backdrop-filter:blur(8px)}
+.panel{background:#0b1220;border:1px solid #ffffff14;padding:26px;border-radius:24px;text-align:center;color:#e5eefb}
+.panel h2{margin:0 0 8px;font-size:28px}.panel p{margin:0 0 16px;color:#8ca0b8}
+.bk{position:fixed;top:10px;left:10px;z-index:9999;background:rgba(10,16,30,.9);border:1px solid rgba(255,255,255,.14);border-radius:999px;color:rgba(255,255,255,.7);text-decoration:none;font-size:11px;font-weight:700;padding:6px 12px;backdrop-filter:blur(8px)}
+</style>
+<script src="../sounds.js"></script>
+</head>
+<body>
+<a class="bk" href="../index.html">← 首页</a>
+<div id="app">
+  <div class="hud">
+    <div class="title">Solitaire</div>
+    <div class="stats">
+      <div class="stat"><div class="slabel">SCORE</div><div class="sval" id="sc">0</div></div>
+      <div class="stat"><div class="slabel">MOVES</div><div class="sval" id="mv">0</div></div>
+    </div>
+  </div>
+  <canvas id="c"></canvas>
+  <div class="controls">
+    <span class="hint">点击选牌，再点目标移动。双击快速放到基础堆。</span>
+    <button id="restart">新游戏</button>
+  </div>
+</div>
+<div class="overlay" id="overlay">
+  <div class="panel">
+    <h2 id="endT">🎉 胜利！</h2>
+    <p id="endP"></p>
+    <button id="again">再来一局</button>
+  </div>
+</div>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const W=640,H=820;
+cv.width=W;cv.height=H;
+const CW=78,CH=110,GAP=8,COL_W=CW+GAP;
+const LEFT=Math.round((W-7*COL_W+GAP)/2);
+const TOP_Y=16,TAB_Y=148;
+const OVL_DN=16,OVL_UP=28;
+const SUITS=['♠','♥','♦','♣'],RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const RED=['♥','♦'];
+const isRed=s=>RED.includes(s);
+const ri=r=>RANKS.indexOf(r);
+const scEl=document.getElementById('sc'),mvEl=document.getElementById('mv'),overlay=document.getElementById('overlay');
+let stock,waste,founds,tab,sel,score,moves,lastClick={time:0,x:-1,y:-1};
+
+function colX(i){return LEFT+i*COL_W;}
+const FCOLS=[3,4,5,6];
+
+function shuffle(d){for(let i=d.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]];}return d;}
+
+function init(){
+  const deck=[];
+  SUITS.forEach(s=>RANKS.forEach(r=>deck.push({s,r,up:false})));
+  shuffle(deck);
+  tab=Array.from({length:7},(_,i)=>{const col=deck.splice(0,i+1);col[col.length-1].up=true;return col;});
+  stock=deck;waste=[];founds=[[],[],[],[]];sel=null;score=0;moves=0;
+  overlay.style.display='none';render();
+}
+
+function cardY(col,idx){
+  let y=TAB_Y;
+  for(let i=0;i<idx;i++) y+=tab[col][i].up?OVL_UP:OVL_DN;
+  return y;
+}
+
+function drawRR(x,y,w,h,r,fill,stroke){
+  ctx.beginPath();ctx.roundRect(x,y,w,h,r);
+  if(fill){ctx.fillStyle=fill;ctx.fill();}
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke();}
+}
+
+function drawCard(x,y,card,hi=false){
+  if(!card.up){
+    drawRR(x,y,CW,CH,8,'#1e3a8a','rgba(255,255,255,.15)');
+    drawRR(x+4,y+4,CW-8,CH-8,5,'#1d4ed8',null);
+    ctx.strokeStyle='#3b82f628';ctx.lineWidth=1;
+    for(let d=-CH;d<CW;d+=10){ctx.beginPath();ctx.moveTo(x+d,y);ctx.lineTo(x+d+CH,y+CH);ctx.stroke();}
+    return;
+  }
+  drawRR(x,y,CW,CH,8,'#f8fafc',hi?'#38bdf8':'rgba(0,0,0,.18)');
+  if(hi){ctx.lineWidth=2.5;}else{ctx.lineWidth=1;}
+  const color=isRed(card.s)?'#dc2626':'#1e293b';
+  ctx.fillStyle=color;
+  ctx.font='bold 13px system-ui';ctx.textAlign='left';
+  ctx.fillText(card.r,x+5,y+16);
+  ctx.font='11px system-ui';ctx.fillText(card.s,x+5,y+28);
+  ctx.save();ctx.translate(x+CW-5,y+CH-16);ctx.rotate(Math.PI);
+  ctx.font='bold 13px system-ui';ctx.fillText(card.r,0,0);ctx.font='11px system-ui';ctx.fillText(card.s,0,12);ctx.restore();
+  ctx.font='32px system-ui';ctx.textAlign='center';ctx.fillText(card.s,x+CW/2,y+CH/2+12);
+  ctx.textAlign='left';
+}
+
+function drawSlot(x,y,label=''){
+  ctx.beginPath();ctx.roundRect(x,y,CW,CH,8);
+  ctx.fillStyle='rgba(255,255,255,.04)';ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.12)';ctx.lineWidth=1.5;ctx.setLineDash([4,4]);ctx.stroke();ctx.setLineDash([]);
+  if(label){ctx.fillStyle='rgba(255,255,255,.25)';ctx.font='bold 18px system-ui';ctx.textAlign='center';ctx.fillText(label,x+CW/2,y+CH/2+7);ctx.textAlign='left';}
+}
+
+function selCards(){
+  if(!sel)return[];
+  if(sel.from==='waste')return waste.length?[waste[waste.length-1]]:[];
+  return tab[sel.col].slice(sel.idx);
+}
+
+function render(){
+  ctx.fillStyle='#050f08';ctx.fillRect(0,0,W,H);
+  // Stock
+  const sx=colX(0);
+  if(stock.length){drawCard(sx,TOP_Y,{s:'♠',r:'',up:false});}
+  else{drawSlot(sx,TOP_Y,'↺');}
+  ctx.fillStyle='rgba(255,255,255,.5)';ctx.font='11px system-ui';ctx.textAlign='center';
+  if(stock.length)ctx.fillText(stock.length,sx+CW/2,TOP_Y+CH+13);ctx.textAlign='left';
+  // Waste
+  const wx=colX(1);
+  if(waste.length){drawCard(wx,TOP_Y,waste[waste.length-1],sel?.from==='waste');}
+  else{drawSlot(wx,TOP_Y);}
+  // Foundations
+  const SLAB=['♠','♥','♦','♣'];
+  for(let f=0;f<4;f++){
+    const fx=colX(FCOLS[f]);
+    if(founds[f].length)drawCard(fx,TOP_Y,founds[f][founds[f].length-1]);
+    else drawSlot(fx,TOP_Y,SLAB[f]);
+  }
+  // Tableau
+  for(let col=0;col<7;col++){
+    const cx=colX(col),t=tab[col];
+    if(!t.length){drawSlot(cx,TAB_Y,'');continue;}
+    for(let i=0;i<t.length;i++){
+      const cy=cardY(col,i);
+      const hi=sel?.from==='tableau'&&sel.col===col&&sel.idx<=i;
+      drawCard(cx,cy,t[i],hi);
+    }
+  }
+  scEl.textContent=score;mvEl.textContent=moves;
+}
+
+function hit(px,py,x,y,w,h){return px>=x&&px<=x+w&&py>=y&&py<=y+h;}
+
+function pos(e){
+  const rect=cv.getBoundingClientRect();
+  const sx=W/rect.width,sy=H/rect.height;
+  const cl=e.touches?e.touches[0]:e;
+  return{x:(cl.clientX-rect.left)*sx,y:(cl.clientY-rect.top)*sy};
+}
+
+function canFoundation(card,fi){
+  const f=founds[fi];
+  if(!f.length)return card.r==='A';
+  const top=f[f.length-1];
+  return top.s===card.s&&ri(card.r)===ri(top.r)+1;
+}
+function canTableau(card,col){
+  const t=tab[col];
+  if(!t.length)return card.r==='K';
+  const top=t[t.length-1];
+  return top.up&&isRed(card.s)!==isRed(top.s)&&ri(card.r)===ri(top.r)-1;
+}
+
+function autoFoundation(card){
+  for(let f=0;f<4;f++)if(canFoundation(card,f))return f;
+  return -1;
+}
+
+function moveToFoundation(f){
+  const sc=selCards();if(sc.length!==1)return false;
+  if(!canFoundation(sc[0],f))return false;
+  founds[f].push(sc[0]);SFX.score('+10');removeSelected();score+=10;moves++;
+  if(founds.every(f=>f.length===13)){SFX.win();setTimeout(()=>{overlay.style.display='flex';document.getElementById('endT').textContent='🎉 胜利！';document.getElementById('endP').textContent='完成了！得分 '+score;},200);}
+  return true;
+}
+
+function moveToTab(col){
+  const sc=selCards();if(!sc.length)return false;
+  if(!canTableau(sc[0],col))return false;
+  const srcFrom=sel.from,srcCol=sel.col,srcIdx=sel.idx;
+  tab[col].push(...sc);
+  if(srcFrom==='waste')waste.pop();
+  else{
+    tab[srcCol].splice(srcIdx);
+    if(tab[srcCol].length&&!tab[srcCol][tab[srcCol].length-1].up){tab[srcCol][tab[srcCol].length-1].up=true;score+=5;}
+  }
+  sel=null;moves++;score+=3;return true;
+}
+
+function removeSelected(){
+  if(sel.from==='waste')waste.pop();
+  else tab[sel.col].splice(sel.idx);
+  sel=null;
+}
+
+function handleClick(px,py,dbl){
+  // Stock
+  if(hit(px,py,colX(0),TOP_Y,CW,CH)){
+    if(stock.length)waste.push({...stock.pop(),up:true});
+    else if(waste.length){stock=waste.reverse().map(c=>({...c,up:false}));waste=[];}
+    sel=null;moves++;render();return;
+  }
+  // Waste
+  if(waste.length&&hit(px,py,colX(1),TOP_Y,CW,CH)){
+    if(dbl){const f=autoFoundation(waste[waste.length-1]);if(f>=0){sel={from:'waste'};moveToFoundation(f);render();return;}}
+    sel=sel?.from==='waste'?null:{from:'waste'};render();return;
+  }
+  // Foundations
+  for(let f=0;f<4;f++){
+    const fx=colX(FCOLS[f]);
+    if(hit(px,py,fx,TOP_Y,CW,CH)){if(sel)moveToFoundation(f);sel=null;render();return;}
+  }
+  // Tableau
+  for(let col=0;col<7;col++){
+    const cx=colX(col),t=tab[col];
+    if(!t.length){
+      if(hit(px,py,cx,TAB_Y,CW,CH)&&sel){moveToTab(col)||null;sel=null;render();}
+      continue;
+    }
+    for(let i=t.length-1;i>=0;i--){
+      const cy=cardY(col,i);
+      const ch2=i===t.length-1?CH:(t[i].up?OVL_UP:OVL_DN);
+      if(!hit(px,py,cx,cy,CW,ch2))continue;
+      if(!t[i].up){if(i===t.length-1){t[i].up=true;SFX.flip();sel=null;score+=5;moves++;render();}return;}
+      if(sel){
+        if(!moveToTab(col)){sel={from:'tableau',col,idx:i};}
+      } else if(dbl){
+        sel={from:'tableau',col,idx:i};
+        const sc=selCards();
+        if(sc.length===1){const f=autoFoundation(sc[0]);if(f>=0){moveToFoundation(f);render();return;}}
+        sel=null;
+      } else {
+        sel={from:'tableau',col,idx:i};
+      }
+      render();return;
+    }
+  }
+  sel=null;render();
+}
+
+cv.addEventListener('pointerdown',e=>{
+  const{x,y}=pos(e);
+  const now=Date.now();
+  const dbl=(now-lastClick.time<350&&Math.abs(x-lastClick.x)<30&&Math.abs(y-lastClick.y)<30);
+  lastClick={time:now,x,y};
+  handleClick(x,y,dbl);
+});
+
+document.getElementById('restart').onclick=init;
+document.getElementById('again').onclick=init;
+init();
+</script>
+</body>
+</html>

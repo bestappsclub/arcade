@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>连连看</title>
+<style>
+:root{--bg:#04111b;--text:#e5eefb;--muted:#8ca0b8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;font-family:system-ui,-apple-system,sans-serif;background:radial-gradient(circle at top,#2d1a0a 0,#04111b 55%,#01060b 100%);color:var(--text);overflow:hidden}
+body{display:flex;align-items:center;justify-content:center;padding:12px}
+#app{width:min(96vw,500px);display:grid;gap:10px}
+.top{display:flex;justify-content:space-between;align-items:end;gap:10px}
+.title{font-size:clamp(26px,5vw,42px);font-weight:900;letter-spacing:-.05em}
+.sub{font-size:12px;color:var(--muted)}
+.hud{display:flex;gap:8px}
+.card{background:rgba(11,23,39,.8);border:1px solid #ffffff14;border-radius:16px;padding:8px 12px;min-width:64px;text-align:center}
+.label{font-size:10px;letter-spacing:.18em;color:var(--muted)}
+.value{font-size:18px;font-weight:800}
+.board{display:grid;gap:3px;padding:10px;background:rgba(45,26,10,.5);border:1px solid #ffffff10;border-radius:20px;touch-action:none}
+.tile{aspect-ratio:1;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:clamp(16px,3.8vw,28px);cursor:pointer;user-select:none;background:linear-gradient(135deg,#1e3a5f,#0f2244);border:1px solid rgba(56,189,248,.2);transition:transform .1s,filter .1s}
+.tile:active{transform:scale(.9)}
+.tile.selected{border-color:#38bdf8;background:linear-gradient(135deg,#1e4a7f,#1a3060);box-shadow:0 0 0 2px #38bdf8,0 0 14px #38bdf840;transform:scale(1.08)}
+.tile.matched{animation:poof .3s ease forwards}
+.tile.hint{animation:hintPulse .5s ease 3}
+.tile.gone{visibility:hidden;pointer-events:none}
+@keyframes poof{0%{transform:scale(1.1);opacity:1}100%{transform:scale(.3);opacity:0}}
+@keyframes hintPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(2)border-color:#22c55e}}
+.controls{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hint-btn{font-size:12px}
+button{border:none;border-radius:999px;padding:8px 14px;font-weight:800;background:linear-gradient(135deg,#38bdf8,#8b5cf6);color:white;cursor:pointer;font-size:12px}
+.overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#000000b0;backdrop-filter:blur(8px)}
+.panel{background:#0b1220;border:1px solid #ffffff14;padding:26px;border-radius:24px;text-align:center}
+.panel h2{margin:0 0 8px;font-size:28px}.panel p{margin:0 0 16px;color:var(--muted)}
+.bk{position:fixed;top:12px;left:12px;z-index:9999;background:rgba(10,16,30,.85);border:1px solid rgba(255,255,255,.14);border-radius:999px;color:rgba(255,255,255,.7);text-decoration:none;font-size:12px;font-weight:700;padding:7px 14px;backdrop-filter:blur(8px)}
+.bk:hover{color:#fff}
+</style>
+<script src="../sounds.js"></script>
+</head>
+<body>
+<a class="bk" href="../index.html">← 首页</a>
+<div id="app">
+  <div class="top">
+    <div>
+      <div class="title">连连看</div>
+      <div class="sub">点击两个相同图案，最多两次转角消除。</div>
+    </div>
+    <div class="hud">
+      <div class="card"><div class="label">分数</div><div class="value" id="score">0</div></div>
+      <div class="card"><div class="label">剩余</div><div class="value" id="remaining">0</div></div>
+    </div>
+  </div>
+  <div class="board" id="board"></div>
+  <div class="controls">
+    <button class="hint-btn" id="hintBtn">💡 提示</button>
+    <span style="font-size:12px;color:var(--muted)">找不到对时自动洗牌</span>
+    <button id="restart">重新开始</button>
+  </div>
+</div>
+<div class="overlay" id="overlay">
+  <div class="panel">
+    <h2 id="endTitle">🎉 完成！</h2>
+    <p id="endText"></p>
+    <button id="again">再来一局</button>
+  </div>
+</div>
+<script>
+const G=8;
+const EMOJIS=['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🐔'];
+const boardEl=document.getElementById('board'),scoreEl=document.getElementById('score'),remEl=document.getElementById('remaining'),overlay=document.getElementById('overlay');
+let grid,sel,score,remaining;
+
+function init(){
+  const tiles=[];
+  EMOJIS.forEach(e=>tiles.push(e,e,e,e)); // 4 each = 64
+  for(let i=tiles.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[tiles[i],tiles[j]]=[tiles[j],tiles[i]];}
+  grid=Array.from({length:G},(_,r)=>Array.from({length:G},(_,c)=>tiles[r*G+c]));
+  sel=null;score=0;remaining=64;
+  scoreEl.textContent='0';remEl.textContent='64';
+  overlay.style.display='none';
+  boardEl.style.gridTemplateColumns=`repeat(${G},1fr)`;
+  render();
+}
+
+function render(){
+  boardEl.innerHTML='';
+  for(let r=0;r<G;r++) for(let c=0;c<G;c++){
+    const d=document.createElement('div');
+    d.className='tile'+(grid[r][c]===null?' gone':'')+(sel&&sel[0]===r&&sel[1]===c?' selected':'');
+    d.textContent=grid[r][c]||'';
+    if(grid[r][c]!==null) d.addEventListener('pointerdown',()=>click(r,c));
+    boardEl.appendChild(d);
+  }
+}
+
+function tileEl(r,c){return boardEl.children[r*G+c];}
+
+function click(r,c){
+  if(grid[r][c]===null)return;
+  if(!sel){SFX.tap();sel=[r,c];tileEl(r,c).classList.add('selected');return;}
+  const[sr,sc]=sel;
+  if(sr===r&&sc===c){sel=null;tileEl(r,c).classList.remove('selected');return;}
+  if(grid[sr][sc]===grid[r][c]&&canConnect(sr,sc,r,c)){
+    // Match!
+    const a=tileEl(sr,sc),b=tileEl(r,c);
+    SFX.pop();a.classList.add('matched');b.classList.add('matched');
+    setTimeout(()=>{grid[sr][sc]=null;grid[r][c]=null;remaining-=2;score+=20;
+      scoreEl.textContent=score;remEl.textContent=remaining;
+      sel=null;render();
+      if(remaining===0)win();
+      else if(!hasAnyMove())shuffle();
+    },300);
+    sel=null;
+  } else {
+    tileEl(sr,sc).classList.remove('selected');
+    sel=[r,c];tileEl(r,c).classList.add('selected');
+  }
+}
+
+// BFS: can connect (r1,c1) to (r2,c2) with ≤2 turns, path through empty cells
+// Grid is bordered by -1..G (one empty cell border)
+function canConnect(r1,c1,r2,c2){
+  const DIRS=[[0,1],[0,-1],[1,0],[-1,0]];
+  const visited=new Map();
+  const q=[{r:r1,c:c1,dir:-1,turns:0}];
+  while(q.length){
+    const{r,c,dir,turns}=q.shift();
+    for(let d=0;d<4;d++){
+      const[dr,dc]=DIRS[d];
+      const nr=r+dr,nc=c+dc;
+      if(nr<-1||nr>G||nc<-1||nc>G)continue;
+      const newTurns=(dir===-1||dir===d)?turns:turns+1;
+      if(newTurns>2)continue;
+      if(nr===r2&&nc===c2)return true;
+      const inGrid=nr>=0&&nr<G&&nc>=0&&nc<G;
+      if(inGrid&&grid[nr][nc]!==null)continue; // blocked
+      const k=`${nr},${nc},${d},${newTurns}`;
+      if(visited.has(k))continue;
+      visited.set(k,true);
+      q.push({r:nr,c:nc,dir:d,turns:newTurns});
+    }
+  }
+  return false;
+}
+
+function hasAnyMove(){
+  for(let r1=0;r1<G;r1++)for(let c1=0;c1<G;c1++){
+    if(!grid[r1][c1])continue;
+    for(let r2=0;r2<G;r2++)for(let c2=0;c2<G;c2++){
+      if(r1===r2&&c1===c2)continue;
+      if(grid[r2][c2]===grid[r1][c1]&&canConnect(r1,c1,r2,c2))return true;
+    }
+  }
+  return false;
+}
+
+function shuffle(){
+  const vals=[];
+  const positions=[];
+  for(let r=0;r<G;r++)for(let c=0;c<G;c++){if(grid[r][c]!==null){vals.push(grid[r][c]);positions.push([r,c]);}}
+  for(let i=vals.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[vals[i],vals[j]]=[vals[j],vals[i]];}
+  positions.forEach(([r,c],i)=>grid[r][c]=vals[i]);
+  sel=null;render();
+  if(!hasAnyMove()&&remaining>0){setTimeout(shuffle,200);}
+}
+
+function showHint(){
+  for(let r1=0;r1<G;r1++)for(let c1=0;c1<G;c1++){
+    if(!grid[r1][c1])continue;
+    for(let r2=0;r2<G;r2++)for(let c2=0;c2<G;c2++){
+      if(r1===r2&&c1===c2)continue;
+      if(grid[r2][c2]===grid[r1][c1]&&canConnect(r1,c1,r2,c2)){
+        tileEl(r1,c1).classList.add('hint');tileEl(r2,c2).classList.add('hint');
+        setTimeout(()=>{tileEl(r1,c1).classList.remove('hint');tileEl(r2,c2).classList.remove('hint');},1600);
+        return;
+      }
+    }
+  }
+}
+
+function win(){SFX.win();overlay.style.display='flex';document.getElementById('endTitle').textContent='🎉 完成！';document.getElementById('endText').textContent=`全部消除！得分 ${score}`;}
+
+document.getElementById('restart').onclick=init;
+document.getElementById('again').onclick=init;
+document.getElementById('hintBtn').onclick=showHint;
+init();
+</script>
+</body>
+</html>

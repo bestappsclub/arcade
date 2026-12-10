@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Dino Runner</title>
+<style>
+:root{--bg:#04111b;--text:#e5eefb;--muted:#8ca0b8}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:system-ui,-apple-system,sans-serif;background:radial-gradient(circle at top,#0c2a0a 0,#04111b 55%,#01060b 100%);color:var(--text);overflow:hidden}
+body{display:flex;align-items:center;justify-content:center;padding:14px}
+#app{width:min(96vw,680px);display:grid;gap:12px}
+.top{display:flex;justify-content:space-between;align-items:end;gap:10px}
+.title{font-size:clamp(26px,5vw,44px);font-weight:900;letter-spacing:-.05em}
+.sub{font-size:13px;color:var(--muted)}
+.hud{display:flex;gap:10px}
+.card{background:rgba(11,23,39,.8);border:1px solid #ffffff14;border-radius:16px;padding:8px 12px;min-width:72px;text-align:center}
+.label{font-size:10px;letter-spacing:.18em;color:var(--muted)}
+.value{font-size:20px;font-weight:800}
+canvas{width:100%;height:auto;display:block;border-radius:20px;background:#0d1f0c;border:1px solid #ffffff0e;box-shadow:0 20px 60px rgba(0,0,0,.5);touch-action:none;cursor:pointer}
+.controls{display:flex;justify-content:space-between;align-items:center}
+.hint{font-size:13px;color:var(--muted)}
+button{border:none;border-radius:999px;padding:9px 14px;font-weight:800;background:linear-gradient(135deg,#38bdf8,#8b5cf6);color:white;cursor:pointer;font-size:13px}
+.bk{position:fixed;top:12px;left:12px;z-index:9999;background:rgba(10,16,30,.85);border:1px solid rgba(255,255,255,.14);border-radius:999px;color:rgba(255,255,255,.7);text-decoration:none;font-size:12px;font-weight:700;padding:7px 14px;backdrop-filter:blur(8px)}
+.bk:hover{color:#fff}
+</style>
+<script src="../sounds.js"></script>
+</head>
+<body>
+<a class="bk" href="../index.html">← 首页</a>
+<div id="app">
+  <div class="top">
+    <div>
+      <div class="title">Dino Runner</div>
+      <div class="sub">跳跃躲避障碍物，看能跑多远。</div>
+    </div>
+    <div class="hud">
+      <div class="card"><div class="label">SCORE</div><div class="value" id="score">0</div></div>
+      <div class="card"><div class="label">BEST</div><div class="value" id="best">0</div></div>
+    </div>
+  </div>
+  <canvas id="c" width="680" height="200"></canvas>
+  <div class="controls">
+    <span class="hint">空格 / 点击屏幕跳跃，双跳可飞。</span>
+    <button id="restart">重新开始</button>
+  </div>
+</div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+const W=680,H=200,GY=H-50,scoreEl=document.getElementById('score'),bestEl=document.getElementById('best');
+let dino,obs,score,speed,frame,alive,jumps,best=+localStorage.getItem('dino-best')||0,started=false;
+bestEl.textContent=best;
+
+// Sprite animations
+let dinoStep=0,legTimer=0;
+
+function reset(){
+  dino={x:80,y:GY-48,w:36,h:48,vy:0};
+  obs=[];score=0;speed=5.5;frame=0;alive=true;jumps=0;started=false;
+  scoreEl.textContent='0';
+}
+
+function jump(){
+  if(!alive){reset();return;}
+  if(!started)started=true;
+  if(jumps<2){SFX.jump();dino.vy=-13;jumps++;}
+}
+
+function step(){
+  if(!alive||!started)return;
+  dino.vy+=0.65;dino.y+=dino.vy;
+  if(dino.y>=GY-dino.h){dino.y=GY-dino.h;dino.vy=0;jumps=0;}
+  speed=5.5+score/2000;
+  frame++;
+  // Spawn
+  const spawnRate=Math.max(38,80-Math.floor(score/300)*4);
+  if(frame%spawnRate===0){
+    const t=Math.random()<0.28?'ptero':'cactus';
+    obs.push(t==='cactus'
+      ?{x:W+40,y:GY-44,w:22,h:44,t:'cactus',variant:Math.random()<.5?'tall':'wide'}
+      :{x:W+40,y:GY-80-Math.random()*35,w:38,h:22,t:'ptero'});
+  }
+  obs.forEach(o=>o.x-=speed);
+  obs=obs.filter(o=>o.x>-80);
+  score++;
+  if(score>best){best=score;localStorage.setItem('dino-best',best);}
+  scoreEl.textContent=Math.floor(score/10);bestEl.textContent=Math.floor(best/10);
+  // Collision (with slight forgiveness)
+  const pad=4;
+  for(const o of obs){
+    if(dino.x+pad<o.x+o.w-pad&&dino.x+dino.w-pad>o.x+pad&&
+       dino.y+pad<o.y+o.h-pad&&dino.y+dino.h-pad>o.y+pad){SFX.fail();alive=false;}
+  }
+  // Legs
+  legTimer++;if(legTimer>8){legTimer=0;dinoStep=1-dinoStep;}
+}
+
+const SKY=['#1a4a28','#0f2f18','#0a1e0f'];
+function draw(){
+  // Sky gradient
+  const grd=ctx.createLinearGradient(0,0,0,H);
+  grd.addColorStop(0,'#112a0d');grd.addColorStop(1,'#0a1e0f');
+  ctx.fillStyle=grd;ctx.fillRect(0,0,W,H);
+  // Ground
+  ctx.fillStyle='#2d5a1e';ctx.fillRect(0,GY,W,H-GY);
+  ctx.fillStyle='#3a7028';ctx.fillRect(0,GY,W,3);
+  // Stars when above certain height
+  ctx.fillStyle='rgba(255,255,255,.4)';
+  for(let i=0;i<20;i++){const sx=(i*137.5+frame*.2)%W,sy=i*7%40+10;ctx.fillRect(sx,sy,1,1);}
+  // Dino body
+  const dx=dino.x,dy=dino.y;
+  ctx.fillStyle='#86efac';
+  ctx.fillRect(dx,dy+10,dino.w-4,dino.h-18); // body
+  ctx.fillRect(dx+dino.w-16,dy,16,16); // head
+  ctx.fillRect(dx+dino.w-8,dy+14,10,6); // mouth area
+  // Eye
+  ctx.fillStyle='#1e293b';ctx.fillRect(dx+dino.w-6,dy+4,5,5);
+  ctx.fillStyle='#fff';ctx.fillRect(dx+dino.w-5,dy+4,2,2);
+  // Legs
+  ctx.fillStyle='#4ade80';
+  if(jumps>0){
+    ctx.fillRect(dx+4,dy+dino.h-12,10,12);
+    ctx.fillRect(dx+18,dy+dino.h-8,10,8);
+  } else if(dinoStep===0){
+    ctx.fillRect(dx+4,dy+dino.h-14,10,14);ctx.fillRect(dx+18,dy+dino.h-8,10,8);
+  } else {
+    ctx.fillRect(dx+4,dy+dino.h-8,10,8);ctx.fillRect(dx+18,dy+dino.h-14,10,14);
+  }
+  // Obstacles
+  obs.forEach(o=>{
+    if(o.t==='cactus'){
+      ctx.fillStyle='#16a34a';
+      if(o.variant==='tall'){ctx.fillRect(o.x+6,o.y,10,o.h);ctx.fillRect(o.x,o.y+10,22,8);}
+      else{ctx.fillRect(o.x,o.y+10,o.w,o.h-10);ctx.fillRect(o.x+5,o.y,o.w-10,o.h);}
+    } else {
+      ctx.fillStyle='#7c3aed';
+      ctx.fillRect(o.x,o.y+6,o.w,o.h-6);
+      ctx.fillRect(o.x+6,o.y,o.w-12,o.h);
+      ctx.fillStyle='#a78bfa';ctx.fillRect(o.x+10,o.y+8,8,6);
+    }
+  });
+  // Score HUD on canvas
+  if(!alive){
+    ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#86efac';
+    ctx.font='bold 22px system-ui';ctx.textAlign='center';
+    ctx.fillText('GAME OVER  点击 / 空格重玩',W/2,H/2+8);
+    ctx.textAlign='left';
+  }
+  if(!started&&alive){
+    ctx.fillStyle='rgba(134,239,172,.7)';
+    ctx.font='16px system-ui';ctx.textAlign='center';
+    ctx.fillText('点击屏幕或按空格开始跳跃',W/2,H/2+8);
+    ctx.textAlign='left';
+  }
+}
+
+function loop(){step();draw();requestAnimationFrame(loop);}
+
+document.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();jump();}});
+c.addEventListener('pointerdown',jump);
+document.getElementById('restart').onclick=reset;
+reset();loop();
+</script>
+</body>
+</html>

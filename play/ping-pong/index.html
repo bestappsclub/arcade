@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Ping Pong</title>
+<style>
+:root{--bg:#04111b;--panel:#0b1727cc;--text:#e5eefb;--muted:#8ca0b8}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;background:radial-gradient(circle at top,#0d2745 0,#04111b 58%,#01060b 100%);color:var(--text);overflow:hidden}
+body{display:flex;align-items:center;justify-content:center;padding:14px}
+#app{width:min(94vw,680px);display:grid;gap:12px}
+.top{display:flex;justify-content:space-between;align-items:end;gap:10px}
+.title{font-size:clamp(32px,6vw,52px);font-weight:900;letter-spacing:-.05em}
+.sub{font-size:13px;color:var(--muted)}
+.hud{display:flex;gap:10px;align-items:center}
+.card{background:var(--panel);border:1px solid #ffffff14;border-radius:18px;padding:10px 14px;min-width:72px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.label{font-size:11px;letter-spacing:.18em;color:var(--muted)}
+.value{font-size:22px;font-weight:800}
+.vs{font-size:13px;color:var(--muted);font-weight:700}
+canvas{width:100%;height:auto;display:block;border-radius:22px;background:#08131f;border:1px solid #ffffff12;box-shadow:0 24px 60px rgba(0,0,0,.4);touch-action:none}
+.controls{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.hint{font-size:13px;color:var(--muted)}
+button{border:none;border-radius:999px;padding:10px 16px;font-weight:800;background:linear-gradient(135deg,#38bdf8,#8b5cf6);color:white;cursor:pointer}
+.overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#020617b8;backdrop-filter:blur(8px)}
+.panel{background:#0b1220;border:1px solid #ffffff14;padding:26px;border-radius:24px;text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.45)}
+.panel h2{margin:0 0 8px;font-size:30px}.panel p{margin:0 0 16px;color:var(--muted)}
+.bk{position:fixed;top:12px;left:12px;z-index:9999;background:rgba(10,16,30,.85);border:1px solid rgba(255,255,255,.14);border-radius:999px;color:rgba(255,255,255,.7);text-decoration:none;font-size:12px;font-weight:700;padding:7px 14px;backdrop-filter:blur(8px)}
+.bk:hover{color:#fff}
+</style>
+<script src="../sounds.js"></script>
+</head>
+<body>
+<a class="bk" href="../index.html">← 首页</a>
+<div id="app">
+  <div class="top">
+    <div>
+      <div class="title">Ping Pong</div>
+      <div class="sub">先得 7 分获胜。上下拖动挡板。</div>
+    </div>
+    <div class="hud">
+      <div class="card"><div class="label">YOU</div><div class="value" id="s1">0</div></div>
+      <div class="vs">VS</div>
+      <div class="card"><div class="label">AI</div><div class="value" id="s2">0</div></div>
+    </div>
+  </div>
+  <canvas id="c" width="640" height="400"></canvas>
+  <div class="controls">
+    <span class="hint">拖动左侧挡板，或用鼠标移动。</span>
+    <button id="restart">重新开始</button>
+  </div>
+</div>
+<div class="overlay" id="overlay">
+  <div class="panel">
+    <h2 id="endTitle">结束</h2>
+    <p id="endText"></p>
+    <button id="again">再来一局</button>
+  </div>
+</div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+const W=640,H=400,PAD_W=12,PAD_H=80,BALL=9,WIN=7;
+let p1y,p2y,bx,by,bdx,bdy,s1,s2,alive,raf;
+
+function reset(){
+  p1y=H/2-PAD_H/2; p2y=H/2-PAD_H/2;
+  bx=W/2; by=H/2;
+  const a=(Math.random()-.5)*1.2;
+  bdx=(Math.random()<.5?1:-1)*4.5;
+  bdy=a*5;
+  alive=true;
+  document.getElementById('overlay').style.display='none';
+}
+function init(){s1=0;s2=0;document.getElementById('s1').textContent='0';document.getElementById('s2').textContent='0';reset();}
+
+function clamp(v,lo,hi){return Math.max(lo,Math.min(hi,v));}
+
+function step(){
+  if(!alive)return;
+  bx+=bdx; by+=bdy;
+  // top/bottom bounce
+  if(by-BALL<0){by=BALL;bdy=Math.abs(bdy);}
+  if(by+BALL>H){by=H-BALL;bdy=-Math.abs(bdy);}
+  // player paddle (left)
+  if(bx-BALL<30+PAD_W && bdx<0 && by>p1y && by<p1y+PAD_H){SFX.bump();
+    bdx=Math.abs(bdx)*1.04;
+    bdy+=((by-(p1y+PAD_H/2))/PAD_H)*5;
+    bdy=clamp(bdy,-7,7);
+    bx=30+PAD_W+BALL;
+  }
+  // AI paddle (right)
+  const aiTarget=p2y+PAD_H/2;
+  const aiErr=by-aiTarget;
+  p2y+=clamp(aiErr*.08*Math.abs(bdx),-4.5,4.5);
+  p2y=clamp(p2y,0,H-PAD_H);
+  if(bx+BALL>W-30-PAD_W && bdx>0 && by>p2y && by<p2y+PAD_H){
+    bdx=-Math.abs(bdx)*1.04;
+    bdy+=((by-(p2y+PAD_H/2))/PAD_H)*5;
+    bdy=clamp(bdy,-7,7);
+    bx=W-30-PAD_W-BALL;
+  }
+  // score
+  if(bx<0){s2++;SFX.score('+1');score();}
+  if(bx>W){s1++;SFX.score('+1');score();}
+}
+
+function score(){
+  document.getElementById('s1').textContent=s1;
+  document.getElementById('s2').textContent=s2;
+  if(s1>=WIN||s2>=WIN){
+    alive=false;
+    document.getElementById('overlay').style.display='flex';
+    (s1>=WIN?SFX.win():SFX.fail());document.getElementById('endTitle').textContent=s1>=WIN?'你赢了！':'AI 胜利';
+    document.getElementById('endText').textContent=`比分 ${s1} : ${s2}`;
+  } else {
+    reset();
+  }
+}
+
+function draw(){
+  x.fillStyle='#08131f';x.fillRect(0,0,W,H);
+  // center line
+  x.setLineDash([6,8]);x.strokeStyle='#ffffff18';x.lineWidth=2;
+  x.beginPath();x.moveTo(W/2,0);x.lineTo(W/2,H);x.stroke();x.setLineDash([]);
+  // paddles
+  x.fillStyle='#38bdf8';
+  x.beginPath();x.roundRect(30,p1y,PAD_W,PAD_H,6);x.fill();
+  x.fillStyle='#8b5cf6';
+  x.beginPath();x.roundRect(W-30-PAD_W,p2y,PAD_W,PAD_H,6);x.fill();
+  // ball
+  x.fillStyle='#f8fafc';
+  x.beginPath();x.arc(bx,by,BALL,0,Math.PI*2);x.fill();
+  // glow
+  x.fillStyle='rgba(248,250,252,.15)';
+  x.beginPath();x.arc(bx,by,BALL*2.2,0,Math.PI*2);x.fill();
+}
+
+function loop(){step();draw();raf=requestAnimationFrame(loop);}
+
+// mouse
+c.addEventListener('mousemove',e=>{
+  const rect=c.getBoundingClientRect();
+  const scale=H/rect.height;
+  const my=(e.clientY-rect.top)*scale;
+  p1y=clamp(my-PAD_H/2,0,H-PAD_H);
+});
+// touch
+c.addEventListener('touchmove',e=>{
+  e.preventDefault();
+  const rect=c.getBoundingClientRect();
+  const scale=H/rect.height;
+  const my=(e.touches[0].clientY-rect.top)*scale;
+  p1y=clamp(my-PAD_H/2,0,H-PAD_H);
+},{passive:false});
+
+document.getElementById('restart').onclick=init;
+document.getElementById('again').onclick=init;
+init();loop();
+</script>
+</body>
+</html>

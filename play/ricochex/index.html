@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Ricochex</title>
+<meta name="description" content="Ricochex: one shot, every bounce counts. Aim, release, and watch the ball ricochet through every gem.">
+<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #0b0f1c; overflow: hidden;
+    -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  #game { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { touch-action: none; display: block; }
+  #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: #cfe7ff; font: 600 18px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; letter-spacing: .04em; background: #0b0f1c; z-index: 2; }
+  #loading .bar { width: 160px; height: 6px; background: #1b2540; border-radius: 3px; margin-top: 14px; overflow: hidden; }
+  #loading .bar i { display: block; width: 40%; height: 100%; background: #5ee7c6; border-radius: 3px; animation: slide 1s ease-in-out infinite alternate; }
+  @keyframes slide { from { transform: translateX(-20%); } to { transform: translateX(220%); } }
+</style>
+</head>
+<body>
+<div id="loading">RICOCHEX<div class="bar"><i></i></div></div>
+<div id="game"></div>
+<script src="lib/phaser.min.js"></script>
+<script src="src/sdk.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/levels.js"></script>
+<script src="src/game.js"></script>
+</body>
+</html>

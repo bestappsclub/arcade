@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Star Defenders</title>
+<style>
+:root{--bg:#020610;--text:#e5eefb;--muted:#8ca0b8}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;background:radial-gradient(circle at top,#0d1a3a 0,#020610 60%,#000 100%);color:var(--text);overflow:hidden}
+body{display:flex;align-items:center;justify-content:center;padding:12px}
+#app{width:min(96vw,640px);display:grid;gap:10px}
+.top{display:flex;justify-content:space-between;align-items:end;gap:10px}
+.title{font-size:clamp(28px,5vw,46px);font-weight:900;letter-spacing:-.05em}
+.sub{font-size:13px;color:var(--muted)}
+.hud{display:flex;gap:10px}
+.card{background:rgba(11,23,39,.8);border:1px solid #ffffff14;border-radius:16px;padding:8px 12px;min-width:72px;text-align:center}
+.label{font-size:10px;letter-spacing:.18em;color:var(--muted)}
+.value{font-size:20px;font-weight:800}
+canvas{width:100%;height:auto;display:block;border-radius:20px;background:#020610;border:1px solid #ffffff0e;box-shadow:0 20px 60px rgba(0,0,0,.5);touch-action:none}
+.controls{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hint{font-size:13px;color:var(--muted)}
+.btn-row{display:flex;gap:8px}
+button{border:none;border-radius:999px;padding:9px 14px;font-weight:800;background:linear-gradient(135deg,#38bdf8,#8b5cf6);color:white;cursor:pointer;font-size:13px}
+.bk{position:fixed;top:12px;left:12px;z-index:9999;background:rgba(2,6,16,.9);border:1px solid rgba(255,255,255,.14);border-radius:999px;color:rgba(255,255,255,.7);text-decoration:none;font-size:12px;font-weight:700;padding:7px 14px;backdrop-filter:blur(8px)}
+.bk:hover{color:#fff}
+.overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#000000b8;backdrop-filter:blur(8px)}
+.panel{background:#080f20;border:1px solid #ffffff14;padding:26px;border-radius:24px;text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.6)}
+.panel h2{margin:0 0 8px;font-size:30px}.panel p{margin:0 0 16px;color:var(--muted)}
+/* mobile fire/move buttons */
+.mobile-ctrl{display:flex;justify-content:space-between;align-items:center;padding:0 4px}
+.move-btns{display:flex;gap:8px}
+.ctrl-btn{width:54px;height:54px;border:none;border-radius:14px;background:rgba(255,255,255,.12);color:#fff;font-size:20px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;backdrop-filter:blur(4px)}
+.ctrl-btn:active{background:rgba(255,255,255,.26)}
+.fire-btn{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#ef4444,#b91c1c);font-size:22px}
+</style>
+<script src="../sounds.js"></script>
+</head>
+<body>
+<a class="bk" href="../index.html">← 首页</a>
+<div id="app">
+  <div class="top">
+    <div>
+      <div class="title">Star Defenders</div>
+      <div class="sub">消灭所有外星人，别让它们落地。</div>
+    </div>
+    <div class="hud">
+      <div class="card"><div class="label">SCORE</div><div class="value" id="score">0</div></div>
+      <div class="card"><div class="label">LIVES</div><div class="value" id="lives">3</div></div>
+      <div class="card"><div class="label">WAVE</div><div class="value" id="wave">1</div></div>
+    </div>
+  </div>
+  <canvas id="c" width="640" height="360"></canvas>
+  <div class="mobile-ctrl">
+    <div class="move-btns">
+      <button class="ctrl-btn" id="btnL" ontouchstart="keys.left=true" ontouchend="keys.left=false" onmousedown="keys.left=true" onmouseup="keys.left=false">◀</button>
+      <button class="ctrl-btn" id="btnR" ontouchstart="keys.right=true" ontouchend="keys.right=false" onmousedown="keys.right=true" onmouseup="keys.right=false">▶</button>
+    </div>
+    <button class="ctrl-btn fire-btn" id="btnFire" ontouchstart="fire();return false" onmousedown="fire()">🔥</button>
+  </div>
+  <div class="controls">
+    <span class="hint">方向键移动，空格射击。</span>
+    <button id="restart">重新开始</button>
+  </div>
+</div>
+<div class="overlay" id="overlay">
+  <div class="panel">
+    <h2 id="endTitle">结束</h2>
+    <p id="endText"></p>
+    <button id="again">再来一局</button>
+  </div>
+</div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+const W=640,H=360;
+const scoreEl=document.getElementById('score'),livesEl=document.getElementById('lives'),waveEl=document.getElementById('wave'),overlay=document.getElementById('overlay');
+const keys={left:false,right:false};
+let player,bullets,aliens,alienBullets,score,lives,wave,alive,fireCool;
+
+function makeAliens(w){
+  const out=[];
+  const rows=3+Math.min(w-1,2),cols=10;
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    out.push({x:80+c*52,y:40+r*38,w:28,h:20,alive:true,row:r});
+  }
+  return out;
+}
+
+function init(){
+  wave=1;score=0;lives=3;
+  scoreEl.textContent='0';livesEl.textContent='3';waveEl.textContent='1';
+  startWave();
+}
+
+function startWave(){
+  player={x:W/2-16,y:H-36,w:32,h:16,speed:4};
+  bullets=[];alienBullets=[];fireCool=0;alive=true;
+  aliens=makeAliens(wave);
+  waveEl.textContent=wave;
+  overlay.style.display='none';
+}
+
+function fire(){
+  if(!alive||fireCool>0)return;
+  SFX.shoot();
+  bullets.push({x:player.x+player.w/2-2,y:player.y,w:4,h:12,vy:-9});
+  fireCool=12;
+}
+
+let alienDir=1,alienMoveTimer=0,alienFireTimer=0;
+
+function step(){
+  if(!alive)return;
+  // move player
+  if(keys.left)player.x=Math.max(0,player.x-player.speed);
+  if(keys.right)player.x=Math.min(W-player.w,player.x+player.speed);
+  if(fireCool>0)fireCool--;
+  // move bullets
+  bullets=bullets.filter(b=>{b.y+=b.vy;return b.y>-20;});
+  alienBullets=alienBullets.filter(b=>{b.y+=b.vy;return b.y<H+20;});
+  // alien movement
+  alienMoveTimer++;
+  const liveAliens=aliens.filter(a=>a.alive);
+  const speed=0.8+wave*.15+(1-liveAliens.length/aliens.length)*.8;
+  if(alienMoveTimer>=Math.max(4,18-wave*2)){
+    alienMoveTimer=0;
+    const leftmost=Math.min(...liveAliens.map(a=>a.x));
+    const rightmost=Math.max(...liveAliens.map(a=>a.x+a.w));
+    if((alienDir>0&&rightmost>=W-10)||(alienDir<0&&leftmost<=10)){
+      alienDir*=-1;
+      aliens.forEach(a=>{if(a.alive)a.y+=18;});
+    } else {
+      aliens.forEach(a=>{if(a.alive)a.x+=alienDir*speed*4;});
+    }
+  }
+  // alien fire
+  alienFireTimer++;
+  if(alienFireTimer>Math.max(18,55-wave*4)){
+    alienFireTimer=0;
+    const shooters=liveAliens.filter(a=>a.alive);
+    if(shooters.length){
+      const s=shooters[Math.random()*shooters.length|0];
+      alienBullets.push({x:s.x+s.w/2-2,y:s.y+s.h,w:4,h:10,vy:4+wave*.3});
+    }
+  }
+  // bullet-alien collision
+  for(const b of bullets){
+    for(const a of aliens){
+      if(!a.alive)continue;
+      if(b.x<a.x+a.w&&b.x+b.w>a.x&&b.y<a.y+a.h&&b.y+b.h>a.y){
+        a.alive=false;b.y=-999;
+        SFX.pop();score+=10*(a.row+1)*(wave);
+        scoreEl.textContent=score;
+      }
+    }
+  }
+  // alien-bullet hits player
+  for(const b of alienBullets){
+    if(b.x<player.x+player.w&&b.x+b.w>player.x&&b.y<player.y+player.h&&b.y+b.h>player.y){
+      b.y=H+999;lives--;livesEl.textContent=lives;
+      if(lives<=0)return lose('你被击中了！');
+    }
+  }
+  // aliens reach bottom
+  if(liveAliens.some(a=>a.y+a.h>=player.y))return lose('外星人入侵了！');
+  // win wave
+  if(liveAliens.length===0){SFX.levelUp();wave++;waveEl.textContent=wave;startWave();}
+}
+
+function lose(msg){
+  SFX.fail();
+  alive=false;
+  overlay.style.display='flex';
+  document.getElementById('endTitle').textContent='失败';
+  document.getElementById('endText').textContent=msg+' 得分 '+score;
+}
+
+function drawAlien(a){
+  const colors=['#ef4444','#f59e0b','#22c55e'];
+  x.fillStyle=colors[a.row%3];
+  x.fillRect(a.x,a.y,a.w,a.h);
+  x.fillStyle='#000';
+  x.fillRect(a.x+4,a.y+5,5,5);
+  x.fillRect(a.x+a.w-9,a.y+5,5,5);
+  x.fillRect(a.x+8,a.y+13,a.w-16,4);
+}
+
+function draw(){
+  x.fillStyle='#020610';x.fillRect(0,0,W,H);
+  // stars
+  x.fillStyle='#ffffff18';
+  for(let i=0;i<50;i++){const sx=(i*137.5)%W,sy=(i*97.3)%H;x.fillRect(sx,sy,1,1);}
+  // aliens
+  aliens.forEach(a=>{if(a.alive)drawAlien(a);});
+  // player
+  x.fillStyle='#38bdf8';
+  x.fillRect(player.x,player.y,player.w,player.h);
+  x.fillRect(player.x+10,player.y-8,12,10);
+  // bullets
+  x.fillStyle='#fde047';
+  bullets.forEach(b=>x.fillRect(b.x,b.y,b.w,b.h));
+  // alien bullets
+  x.fillStyle='#f87171';
+  alienBullets.forEach(b=>x.fillRect(b.x,b.y,b.w,b.h));
+}
+
+function loop(){step();draw();requestAnimationFrame(loop);}
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft'||e.key==='a')keys.left=true;
+  if(e.key==='ArrowRight'||e.key==='d')keys.right=true;
+  if(e.key===' ')fire();
+});
+document.addEventListener('keyup',e=>{
+  if(e.key==='ArrowLeft'||e.key==='a')keys.left=false;
+  if(e.key==='ArrowRight'||e.key==='d')keys.right=false;
+});
+
+document.getElementById('restart').onclick=init;
+document.getElementById('again').onclick=init;
+init();loop();
+</script>
+</body>
+</html>

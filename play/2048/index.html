@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>2048</title>
+  <style>
+    :root{--bg:#0f172a;--panel:#111827cc;--line:#334155;--text:#e2e8f0;--muted:#94a3b8;--accent:#f59e0b;--shadow:0 24px 70px rgba(0,0,0,.45)}*{box-sizing:border-box}html,body{height:100%;margin:0;font-family:system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;background:radial-gradient(circle at top,#1e293b 0,#0f172a 55%,#020617 100%);color:var(--text);overflow:hidden}body{display:flex;align-items:center;justify-content:center;padding:18px}#app{width:min(92vw,520px);display:grid;gap:14px}.top{display:flex;justify-content:space-between;align-items:end;gap:12px}.title{font-size:clamp(34px,6vw,54px);line-height:1;font-weight:900;letter-spacing:-.05em}.sub{color:var(--muted);font-size:13px;max-width:240px}.scores{display:flex;gap:10px}.score{background:var(--panel);border:1px solid #ffffff14;border-radius:18px;padding:10px 14px;min-width:92px;text-align:center;box-shadow:var(--shadow)}.label{font-size:11px;letter-spacing:.18em;color:var(--muted)}.value{font-size:22px;font-weight:800}.boardWrap{background:linear-gradient(180deg,#1e293b,#0f172a);padding:14px;border-radius:24px;box-shadow:var(--shadow);border:1px solid #ffffff12}.board{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;touch-action:none}.cell{aspect-ratio:1;border-radius:18px;background:#1f2937;display:flex;align-items:center;justify-content:center;font-size:clamp(24px,5vw,40px);font-weight:900;color:#e5eef8;transition:.12s ease;box-shadow:inset 0 1px 0 #ffffff12}.tile{animation:pop .12s ease}.empty{opacity:.35}.hint{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:13px}button{appearance:none;border:none;border-radius:999px;background:linear-gradient(135deg,#f59e0b,#ef4444);color:white;font-weight:800;padding:10px 16px;cursor:pointer;box-shadow:0 10px 30px rgba(245,158,11,.25)}.gameover{position:fixed;inset:0;background:#020617bf;display:none;align-items:center;justify-content:center;backdrop-filter:blur(10px)}.card{background:#0b1220;border:1px solid #ffffff14;padding:28px 26px;border-radius:28px;text-align:center;box-shadow:var(--shadow)}.card h2{margin:0 0 6px;font-size:34px}.card p{margin:0 0 18px;color:var(--muted)}@keyframes pop{0%{transform:scale(.7)}100%{transform:scale(1)}}@media (max-width:420px){body{padding:12px}.board{gap:8px}.cell{border-radius:14px}}
+  .bk{position:fixed;top:12px;left:12px;z-index:9999;background:rgba(10,16,30,.85);border:1px solid rgba(255,255,255,.14);border-radius:999px;color:rgba(255,255,255,.7);text-decoration:none;font-size:12px;font-weight:700;padding:7px 14px;backdrop-filter:blur(8px)}.bk:hover{color:#fff}</style>
+<script src="../sounds.js"></script>
+</head>
+<body>
+<a class="bk" href="../index.html">← 首页</a>
+
+  <div id="app">
+    <div class="top"><div><div class="title">2048</div><div class="sub">滑动合并相同数字，冲到 2048。</div></div><div class="scores"><div class="score"><div class="label">SCORE</div><div class="value" id="score">0</div></div><div class="score"><div class="label">BEST</div><div class="value" id="best">0</div></div></div></div>
+    <div class="boardWrap"><div class="board" id="board"></div></div>
+    <div class="hint"><span>键盘方向键 / 滑动</span><button id="restart">重新开始</button></div>
+  </div>
+  <div class="gameover" id="overlay"><div class="card"><h2>Game Over</h2><p>没有可用移动了。</p><button id="again">再来一局</button></div></div>
+  <script>
+  const SIZE=4, boardEl=document.getElementById('board'), scoreEl=document.getElementById('score'), bestEl=document.getElementById('best'), overlay=document.getElementById('overlay');
+  const colors={0:'#1f2937',2:'#f8fafc',4:'#e0f2fe',8:'#bae6fd',16:'#7dd3fc',32:'#38bdf8',64:'#0ea5e9',128:'#fbbf24',256:'#f59e0b',512:'#fb7185',1024:'#ec4899',2048:'#8b5cf6'};
+  let board, score, best=+localStorage.getItem('2048-best')||0;
+  function init(){board=Array.from({length:SIZE},()=>Array(SIZE).fill(0)); score=0; overlay.style.display='none'; add(); add(); render(); update();}
+  function add(){const empty=[]; board.forEach((r,i)=>r.forEach((v,j)=>!v&&empty.push([i,j]))); if(!empty.length)return; const [i,j]=empty[Math.random()*empty.length|0]; board[i][j]=Math.random()<.9?2:4;}
+  function render(){boardEl.innerHTML=''; board.forEach(row=>row.forEach(v=>{const d=document.createElement('div'); d.className='cell'; d.style.background=colors[v]||'#0f172a'; d.textContent=v||''; d.style.color=v<=4?'#0f172a':'#fff'; if(v===0)d.classList.add('empty'); if(v>0)d.classList.add('tile'); boardEl.appendChild(d);}));}
+  function slide(line){const arr=line.filter(Boolean); let gained=0; for(let i=0;i<arr.length-1;i++) if(arr[i]===arr[i+1]){arr[i]*=2; gained+=arr[i]; arr.splice(i+1,1); i++;} while(arr.length<SIZE) arr.push(0); return {line:arr,gained};}
+  function move(dir){let moved=false,gained=0,prev=JSON.stringify(board); const work=[]; if(dir==='left'||dir==='right') for(let r=0;r<SIZE;r++){let row=board[r].slice(); if(dir==='right')row.reverse(); let res=slide(row); if(dir==='right')res.line.reverse(); work[r]=res.line; gained+=res.gained;} else for(let c=0;c<SIZE;c++){let col=board.map(r=>r[c]); if(dir==='down')col.reverse(); let res=slide(col); if(dir==='down')res.line.reverse(); work[c]=res.line; gained+=res.gained;} if(dir==='up'||dir==='down'){board=Array.from({length:SIZE},(_,r)=>Array.from({length:SIZE},(_,c)=>work[c][r]));} else board=work; moved=JSON.stringify(board)!==prev; if(moved){score+=gained; if(gained>0)SFX.score('+'+gained); add(); render(); update(); if(!canMove()){SFX.fail();setTimeout(()=>overlay.style.display='flex',120)}} }
+  function canMove(){for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++){if(!board[r][c])return true; if(r<3&&board[r][c]===board[r+1][c])return true; if(c<3&&board[r][c]===board[r][c+1])return true;} return false;}
+  function update(){scoreEl.textContent=score; if(score>best){best=score; localStorage.setItem('2048-best',best);} bestEl.textContent=best;}
+  document.addEventListener('keydown',e=>({ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'}[e.key]&&move({ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'}[e.key])));
+  let sx=0,sy=0; boardEl.addEventListener('pointerdown',e=>{sx=e.clientX; sy=e.clientY;}); boardEl.addEventListener('pointerup',e=>{const dx=e.clientX-sx, dy=e.clientY-sy; if(Math.max(Math.abs(dx),Math.abs(dy))<24)return; move(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'));});
+  document.getElementById('restart').onclick=init; document.getElementById('again').onclick=init; init();
+  </script>
+</body>
+</html>

@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Shape Sprint</title>
+<script src="../sounds.js"></script>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:system-ui,sans-serif;touch-action:none}
+  canvas{display:block}
+  #ui{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:14px 18px;pointer-events:none;z-index:10}
+  #pct{color:#fff;font-size:16px;font-weight:700;opacity:.85}
+  #attempts{color:rgba(255,255,255,.5);font-size:13px;font-weight:600}
+  #overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:rgba(0,0,0,.85);z-index:20}
+  #overlay h1{color:#fff;font-size:clamp(28px,7vw,52px);font-weight:900;letter-spacing:-.03em}
+  #overlay p{color:#94a3b8;font-size:15px;text-align:center;max-width:280px;line-height:1.7}
+  .btn{padding:14px 38px;border-radius:999px;border:none;cursor:pointer;font-size:16px;font-weight:800;background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;box-shadow:0 6px 24px rgba(245,158,11,.4)}
+  #back{position:fixed;top:14px;right:16px;z-index:30;padding:8px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.45);color:#fff;font-size:13px;font-weight:700;cursor:pointer;text-decoration:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <div id="pct">0%</div>
+  <div id="attempts">尝试 1</div>
+</div>
+<div id="overlay">
+  <h1>🟧 Shape Sprint</h1>
+  <p>点击/按空格跳跃<br>越过所有障碍到达终点</p>
+  <button class="btn" id="start-btn">开始</button>
+</div>
+<a href="../index.html" id="back">← 首页</a>
+
+<script>
+const canvas=document.getElementById('c');
+const ctx=canvas.getContext('2d');
+let W,H;
+function resize(){ W=canvas.width=window.innerWidth; H=canvas.height=window.innerHeight; }
+resize();
+window.addEventListener('resize',resize);
+
+const GH=60; // ground height
+const TILE=52;
+const GRAVITY=0.72;
+const JUMP=-14.5;
+const SPEED=6.5;
+
+let player,camX,obstacles,particles,attempts,running,animId,bgHue;
+
+// Procedural level: sequence of patterns
+// Pattern types: gap, spike, block, doubleSpike
+function buildLevel(){
+  const obs=[];
+  let x=W+200;
+  const len=220; // total tiles
+  for(let i=0;i<len;i++){
+    const r=Math.random();
+    if(r<0.18){ // gap (nothing but you need to jump)
+      x+=TILE*(1+Math.floor(Math.random()*2));
+    } else if(r<0.45){ // spike on ground
+      const n=1+Math.floor(Math.random()*3);
+      for(let k=0;k<n;k++) obs.push({x:x+k*TILE,y:H-GH-TILE,w:TILE,h:TILE,type:'spike'});
+      x+=n*TILE;
+    } else if(r<0.65){ // block
+      const h=1+Math.floor(Math.random()*2);
+      for(let k=0;k<h;k++) obs.push({x,y:H-GH-TILE*(k+1),w:TILE,h:TILE,type:'block'});
+      x+=TILE;
+    } else { // double spike
+      obs.push({x,y:H-GH-TILE,w:TILE,h:TILE,type:'spike'});
+      obs.push({x:x+TILE*2,y:H-GH-TILE,w:TILE,h:TILE,type:'spike'});
+      x+=TILE*4;
+    }
+    x+=TILE;
+  }
+  return {obs, totalW: x+W};
+}
+
+let level;
+
+function initGame(){
+  level=buildLevel();
+  player={x:120,y:H-GH-40,vy:0,onGround:false,rot:0,dead:false,trail:[]};
+  camX=0; particles=[]; running=true; bgHue=200;
+  animId=requestAnimationFrame(loop);
+}
+
+function jump(){
+  if(!running) return;
+  if(player.onGround){
+    player.vy=JUMP;
+    player.onGround=false;
+    SFX.jump();
+  }
+}
+
+function update(){
+  if(player.dead) return;
+  bgHue=(bgHue+0.3)%360;
+  camX+=SPEED;
+  const groundY=H-GH-40;
+
+  player.vy+=GRAVITY;
+  player.y+=player.vy;
+  player.rot+=4;
+
+  // Ground
+  if(player.y>=groundY){
+    player.y=groundY;
+    player.vy=0;
+    player.onGround=true;
+    player.rot=Math.round(player.rot/90)*90;
+  } else {
+    player.onGround=false;
+  }
+
+  // Trail
+  player.trail.push({x:player.x,y:player.y+20,a:1});
+  if(player.trail.length>12) player.trail.shift();
+  for(const t of player.trail) t.a-=0.07;
+
+  // Particles
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i];
+    p.x+=p.vx; p.y+=p.vy; p.vy+=0.1; p.life--;
+    if(p.life<=0) particles.splice(i,1);
+  }
+
+  // Obstacle collision
+  const px=player.x, py=player.y, ps=38;
+  for(const o of level.obs){
+    const ox=o.x-camX;
+    if(ox>px+ps+20||ox+o.w<px-20) continue;
+    if(checkCollide(px,py,ps,ox,o.y,o.w,o.h,o.type)){
+      die(); return;
+    }
+  }
+
+  // Win
+  if(camX>level.totalW-W){ win(); }
+
+  // Update %
+  const pct=Math.min(100,Math.floor((camX/level.totalW)*100));
+  document.getElementById('pct').textContent=pct+'%';
+}
+
+function checkCollide(px,py,ps,ox,oy,ow,oh,type){
+  if(type==='spike'){
+    // Triangle: check if center-bottom is inside triangle area roughly
+    const margin=10;
+    return px+ps-margin>ox && px-ps+margin<ox+ow && py+ps>oy+oh*0.35 && py<oy+oh;
+  }
+  // Block
+  const margin=5;
+  return px+ps-margin>ox && px-ps+margin<ox+ow && py+ps-margin>oy && py-ps+margin<oy+oh;
+}
+
+function die(){
+  player.dead=true;
+  SFX.fail();
+  for(let i=0;i<20;i++){
+    const a=Math.random()*Math.PI*2;
+    particles.push({x:player.x,y:player.y,vx:Math.cos(a)*(2+Math.random()*4),vy:Math.sin(a)*(2+Math.random()*4)-3,life:35,color:`hsl(${30+Math.random()*60},100%,60%)`});
+  }
+  setTimeout(()=>{
+    cancelAnimationFrame(animId);
+    attempts++;
+    document.getElementById('attempts').textContent='尝试 '+attempts;
+    initGame();
+  },600);
+}
+
+function win(){
+  running=false;
+  cancelAnimationFrame(animId);
+  SFX.win();
+  const best=Math.max(attempts,parseInt(localStorage.getItem('geodash-best')||'999'));
+  // Lower attempts is better
+  if(attempts<=parseInt(localStorage.getItem('geodash-best')||'999')) localStorage.setItem('geodash-best',attempts);
+  const ov=document.getElementById('overlay');
+  ov.innerHTML=`<h1>🎉 通关！</h1><p>尝试次数：${attempts}<br>最少记录：${localStorage.getItem('geodash-best')} 次</p><button class="btn" id="start-btn">再玩一次</button>`;
+  ov.style.display='flex';
+  document.getElementById('start-btn').addEventListener('click',startGame);
+}
+
+function draw(){
+  // Sky gradient
+  const grad=ctx.createLinearGradient(0,0,0,H);
+  grad.addColorStop(0,`hsl(${bgHue},60%,15%)`);
+  grad.addColorStop(1,`hsl(${(bgHue+30)%360},50%,8%)`);
+  ctx.fillStyle=grad;
+  ctx.fillRect(0,0,W,H);
+
+  // Ground
+  ctx.fillStyle=`hsl(${bgHue},40%,22%)`;
+  ctx.fillRect(0,H-GH,W,GH);
+  ctx.fillStyle=`hsl(${bgHue},50%,35%)`;
+  ctx.fillRect(0,H-GH,W,4);
+
+  // Grid lines on ground
+  ctx.strokeStyle=`hsla(${bgHue},40%,50%,.25)`;
+  ctx.lineWidth=1;
+  const gOff=(camX*0.5)%TILE;
+  for(let gx=-gOff;gx<W;gx+=TILE){
+    ctx.beginPath(); ctx.moveTo(gx,H-GH); ctx.lineTo(gx,H); ctx.stroke();
+  }
+
+  // Obstacles
+  for(const o of level.obs){
+    const ox=o.x-camX;
+    if(ox>W+TILE||ox<-TILE) continue;
+    if(o.type==='spike'){
+      ctx.fillStyle=`hsl(${bgHue},80%,55%)`;
+      ctx.shadowColor=`hsl(${bgHue},80%,70%)`;
+      ctx.shadowBlur=8;
+      ctx.beginPath();
+      ctx.moveTo(ox+TILE/2,o.y);
+      ctx.lineTo(ox+TILE,o.y+TILE);
+      ctx.lineTo(ox,o.y+TILE);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.fillStyle=`hsl(${(bgHue+120)%360},60%,40%)`;
+      ctx.shadowColor=`hsl(${(bgHue+120)%360},80%,60%)`;
+      ctx.shadowBlur=6;
+      ctx.fillRect(ox,o.y,TILE,TILE);
+      ctx.strokeStyle=`hsl(${(bgHue+120)%360},80%,65%)`;
+      ctx.lineWidth=2;
+      ctx.strokeRect(ox+2,o.y+2,TILE-4,TILE-4);
+    }
+    ctx.shadowBlur=0;
+  }
+
+  // Trail
+  for(const t of player.trail){
+    ctx.fillStyle=`rgba(251,191,36,${t.a*0.4})`;
+    ctx.fillRect(t.x-18,t.y-18,36,36);
+  }
+
+  // Player
+  if(!player.dead){
+    ctx.save();
+    ctx.translate(player.x,player.y+20);
+    ctx.rotate(player.rot*Math.PI/180);
+    ctx.fillStyle='#fbbf24';
+    ctx.shadowColor='#fbbf24';
+    ctx.shadowBlur=12;
+    ctx.fillRect(-20,-20,40,40);
+    ctx.strokeStyle='#92400e';
+    ctx.lineWidth=3;
+    ctx.strokeRect(-20,-20,40,40);
+    // Eye
+    ctx.fillStyle='#1c1917';
+    ctx.fillRect(4,-8,10,10);
+    ctx.shadowBlur=0;
+    ctx.restore();
+  }
+
+  // Death particles
+  for(const p of particles){
+    ctx.fillStyle=p.color;
+    ctx.fillRect(p.x-4,p.y-4,8,8);
+  }
+}
+
+let loopRunning=false;
+function loop(){
+  update();
+  draw();
+  animId=requestAnimationFrame(loop);
+}
+
+document.addEventListener('keydown',e=>{ if(e.code==='Space'){ e.preventDefault(); jump(); } });
+canvas.addEventListener('click',jump);
+canvas.addEventListener('touchstart',e=>{ e.preventDefault(); jump(); },{passive:false});
+
+let attempts=0;
+
+function startGame(){
+  document.getElementById('overlay').style.display='none';
+  attempts=1;
+  document.getElementById('attempts').textContent='尝试 1';
+  initGame();
+}
+document.getElementById('start-btn').addEventListener('click',startGame);
+</script>
+</body>
+</html>

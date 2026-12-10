@@ -1,0 +1,359 @@
+{
+  "site": {
+    "name": "Halfpenny Arcade",
+    "url": "https://bestappsclub.github.io/arcade"
+  },
+  "games": [
+    {
+      "id": "ricochex",
+      "title": "Ricochex",
+      "genre": "puzzle",
+      "tagline": "One shot, every bounce counts.",
+      "play": "https://bestappsclub.github.io/arcade/play/ricochex/",
+      "page": "https://bestappsclub.github.io/arcade/games/ricochex/",
+      "image": "https://bestappsclub.github.io/arcade/img/ricochex.png"
+    },
+    {
+      "id": "splashbarn",
+      "title": "Splashbarn",
+      "genre": "arcade",
+      "tagline": "Hose the mud off, hear the thank-you.",
+      "play": "https://bestappsclub.github.io/arcade/play/splashbarn/",
+      "page": "https://bestappsclub.github.io/arcade/games/splashbarn/",
+      "image": "https://bestappsclub.github.io/arcade/img/splashbarn.png"
+    },
+    {
+      "id": "shape-up",
+      "title": "Shape Up",
+      "genre": "arcade",
+      "tagline": "She strikes a shape. Pick the wall she fits.",
+      "play": "https://bestappsclub.github.io/arcade/play/shape-up/",
+      "page": "https://bestappsclub.github.io/arcade/games/shape-up/",
+      "image": "https://bestappsclub.github.io/arcade/img/shape-up.png"
+    },
+    {
+      "id": "2048",
+      "title": "2048",
+      "genre": "logic",
+      "tagline": "Slide, merge, reach 2048.",
+      "play": "https://bestappsclub.github.io/arcade/play/2048/",
+      "page": "https://bestappsclub.github.io/arcade/games/2048/",
+      "image": "https://bestappsclub.github.io/arcade/img/2048.png"
+    },
+    {
+      "id": "asteroids",
+      "title": "Rock Blaster",
+      "genre": "arcade",
+      "tagline": "Rotate, thrust, blast the rocks.",
+      "play": "https://bestappsclub.github.io/arcade/play/asteroids/",
+      "page": "https://bestappsclub.github.io/arcade/games/asteroids/",
+      "image": "https://bestappsclub.github.io/arcade/img/asteroids.png"
+    },
+    {
+      "id": "blackjack",
+      "title": "Blackjack",
+      "genre": "board",
+      "tagline": "Beat the dealer without going over 21.",
+      "play": "https://bestappsclub.github.io/arcade/play/blackjack/",
+      "page": "https://bestappsclub.github.io/arcade/games/blackjack/",
+      "image": "https://bestappsclub.github.io/arcade/img/blackjack.png"
+    },
+    {
+      "id": "block-blast",
+      "title": "Grid Fill",
+      "genre": "puzzle",
+      "tagline": "Drag blocks, clear lines, keep room.",
+      "play": "https://bestappsclub.github.io/arcade/play/block-blast/",
+      "page": "https://bestappsclub.github.io/arcade/games/block-blast/",
+      "image": "https://bestappsclub.github.io/arcade/img/block-blast.png"
+    },
+    {
+      "id": "breakout",
+      "title": "Brick Smash",
+      "genre": "arcade",
+      "tagline": "Bounce the ball, break every brick.",
+      "play": "https://bestappsclub.github.io/arcade/play/breakout/",
+      "page": "https://bestappsclub.github.io/arcade/games/breakout/",
+      "image": "https://bestappsclub.github.io/arcade/img/breakout.png"
+    },
+    {
+      "id": "bubble-shooter",
+      "title": "Bubble Shooter",
+      "genre": "arcade",
+      "tagline": "Aim, shoot, match three colours.",
+      "play": "https://bestappsclub.github.io/arcade/play/bubble-shooter/",
+      "page": "https://bestappsclub.github.io/arcade/games/bubble-shooter/",
+      "image": "https://bestappsclub.github.io/arcade/img/bubble-shooter.png"
+    },
+    {
+      "id": "chess",
+      "title": "Chess",
+      "genre": "board",
+      "tagline": "Chess against a built-in opponent.",
+      "play": "https://bestappsclub.github.io/arcade/play/chess/",
+      "page": "https://bestappsclub.github.io/arcade/games/chess/",
+      "image": "https://bestappsclub.github.io/arcade/img/chess.png"
+    },
+    {
+      "id": "connect-four",
+      "title": "Four in a Row",
+      "genre": "board",
+      "tagline": "Drop discs, line up four.",
+      "play": "https://bestappsclub.github.io/arcade/play/connect-four/",
+      "page": "https://bestappsclub.github.io/arcade/games/connect-four/",
+      "image": "https://bestappsclub.github.io/arcade/img/connect-four.png"
+    },
+    {
+      "id": "crossy-road",
+      "title": "Hop Across",
+      "genre": "action",
+      "tagline": "Hop forward, mind the traffic.",
+      "play": "https://bestappsclub.github.io/arcade/play/crossy-road/",
+      "page": "https://bestappsclub.github.io/arcade/games/crossy-road/",
+      "image": "https://bestappsclub.github.io/arcade/img/crossy-road.png"
+    },
+    {
+      "id": "dino-runner",
+      "title": "Dino Runner",
+      "genre": "action",
+      "tagline": "Jump the cacti, outrun the clock.",
+      "play": "https://bestappsclub.github.io/arcade/play/dino-runner/",
+      "page": "https://bestappsclub.github.io/arcade/games/dino-runner/",
+      "image": "https://bestappsclub.github.io/arcade/img/dino-runner.png"
+    },
+    {
+      "id": "flappy-bird",
+      "title": "Flutter Flight",
+      "genre": "action",
+      "tagline": "Tap to flap, thread the gaps.",
+      "play": "https://bestappsclub.github.io/arcade/play/flappy-bird/",
+      "page": "https://bestappsclub.github.io/arcade/games/flappy-bird/",
+      "image": "https://bestappsclub.github.io/arcade/img/flappy-bird.png"
+    },
+    {
+      "id": "fruit-ninja",
+      "title": "Fruit Slice",
+      "genre": "action",
+      "tagline": "Slice the fruit, dodge the bombs.",
+      "play": "https://bestappsclub.github.io/arcade/play/fruit-ninja/",
+      "page": "https://bestappsclub.github.io/arcade/games/fruit-ninja/",
+      "image": "https://bestappsclub.github.io/arcade/img/fruit-ninja.png"
+    },
+    {
+      "id": "geometry-dash",
+      "title": "Shape Sprint",
+      "genre": "action",
+      "tagline": "One tap, perfect timing.",
+      "play": "https://bestappsclub.github.io/arcade/play/geometry-dash/",
+      "page": "https://bestappsclub.github.io/arcade/games/geometry-dash/",
+      "image": "https://bestappsclub.github.io/arcade/img/geometry-dash.png"
+    },
+    {
+      "id": "mahjong",
+      "title": "Mahjong Link",
+      "genre": "puzzle",
+      "tagline": "Match tiles with at most two turns.",
+      "play": "https://bestappsclub.github.io/arcade/play/mahjong/",
+      "page": "https://bestappsclub.github.io/arcade/games/mahjong/",
+      "image": "https://bestappsclub.github.io/arcade/img/mahjong.png"
+    },
+    {
+      "id": "mastermind",
+      "title": "Code Breaker",
+      "genre": "logic",
+      "tagline": "Crack the colour code in ten guesses.",
+      "play": "https://bestappsclub.github.io/arcade/play/mastermind/",
+      "page": "https://bestappsclub.github.io/arcade/games/mastermind/",
+      "image": "https://bestappsclub.github.io/arcade/img/mastermind.png"
+    },
+    {
+      "id": "match-3",
+      "title": "Match 3",
+      "genre": "puzzle",
+      "tagline": "Swap gems, chain cascades.",
+      "play": "https://bestappsclub.github.io/arcade/play/match-3/",
+      "page": "https://bestappsclub.github.io/arcade/games/match-3/",
+      "image": "https://bestappsclub.github.io/arcade/img/match-3.png"
+    },
+    {
+      "id": "memory-match",
+      "title": "Memory Match",
+      "genre": "puzzle",
+      "tagline": "Flip cards, find the pairs.",
+      "play": "https://bestappsclub.github.io/arcade/play/memory-match/",
+      "page": "https://bestappsclub.github.io/arcade/games/memory-match/",
+      "image": "https://bestappsclub.github.io/arcade/img/memory-match.png"
+    },
+    {
+      "id": "minesweeper",
+      "title": "Minesweeper",
+      "genre": "logic",
+      "tagline": "Flag the mines, clear the field.",
+      "play": "https://bestappsclub.github.io/arcade/play/minesweeper/",
+      "page": "https://bestappsclub.github.io/arcade/games/minesweeper/",
+      "image": "https://bestappsclub.github.io/arcade/img/minesweeper.png"
+    },
+    {
+      "id": "nonogram",
+      "title": "Nonogram",
+      "genre": "logic",
+      "tagline": "Fill the grid from the number clues.",
+      "play": "https://bestappsclub.github.io/arcade/play/nonogram/",
+      "page": "https://bestappsclub.github.io/arcade/games/nonogram/",
+      "image": "https://bestappsclub.github.io/arcade/img/nonogram.png"
+    },
+    {
+      "id": "order-up",
+      "title": "Order Up!",
+      "genre": "puzzle",
+      "tagline": "Match ingredients, fill 40 kitchen orders.",
+      "play": "https://bestappsclub.github.io/arcade/play/order-up/",
+      "page": "https://bestappsclub.github.io/arcade/games/order-up/",
+      "image": "https://bestappsclub.github.io/arcade/img/order-up.png"
+    },
+    {
+      "id": "pac-man",
+      "title": "Maze Muncher",
+      "genre": "arcade",
+      "tagline": "Eat the crumbs, dodge the cats.",
+      "play": "https://bestappsclub.github.io/arcade/play/pac-man/",
+      "page": "https://bestappsclub.github.io/arcade/games/pac-man/",
+      "image": "https://bestappsclub.github.io/arcade/img/pac-man.png"
+    },
+    {
+      "id": "ping-pong",
+      "title": "Ping Pong",
+      "genre": "arcade",
+      "tagline": "First to seven against the computer.",
+      "play": "https://bestappsclub.github.io/arcade/play/ping-pong/",
+      "page": "https://bestappsclub.github.io/arcade/games/ping-pong/",
+      "image": "https://bestappsclub.github.io/arcade/img/ping-pong.png"
+    },
+    {
+      "id": "purrfect-grid",
+      "title": "Purrfect Grid",
+      "genre": "logic",
+      "tagline": "Seat each cat once per row, column and box.",
+      "play": "https://bestappsclub.github.io/arcade/play/purrfect-grid/",
+      "page": "https://bestappsclub.github.io/arcade/games/purrfect-grid/",
+      "image": "https://bestappsclub.github.io/arcade/img/purrfect-grid.png"
+    },
+    {
+      "id": "reversi",
+      "title": "Reversi",
+      "genre": "board",
+      "tagline": "Flip pieces, control the board.",
+      "play": "https://bestappsclub.github.io/arcade/play/reversi/",
+      "page": "https://bestappsclub.github.io/arcade/games/reversi/",
+      "image": "https://bestappsclub.github.io/arcade/img/reversi.png"
+    },
+    {
+      "id": "simon-says",
+      "title": "Simon Says",
+      "genre": "arcade",
+      "tagline": "Repeat the sequence, one step longer each time.",
+      "play": "https://bestappsclub.github.io/arcade/play/simon-says/",
+      "page": "https://bestappsclub.github.io/arcade/games/simon-says/",
+      "image": "https://bestappsclub.github.io/arcade/img/simon-says.png"
+    },
+    {
+      "id": "sliding-puzzle",
+      "title": "Sliding Puzzle",
+      "genre": "puzzle",
+      "tagline": "Slide the tiles back into order.",
+      "play": "https://bestappsclub.github.io/arcade/play/sliding-puzzle/",
+      "page": "https://bestappsclub.github.io/arcade/games/sliding-puzzle/",
+      "image": "https://bestappsclub.github.io/arcade/img/sliding-puzzle.png"
+    },
+    {
+      "id": "snake",
+      "title": "Snake",
+      "genre": "arcade",
+      "tagline": "Eat, grow, don't bite yourself.",
+      "play": "https://bestappsclub.github.io/arcade/play/snake/",
+      "page": "https://bestappsclub.github.io/arcade/games/snake/",
+      "image": "https://bestappsclub.github.io/arcade/img/snake.png"
+    },
+    {
+      "id": "sokoban",
+      "title": "Sokoban",
+      "genre": "puzzle",
+      "tagline": "Push every box onto its target.",
+      "play": "https://bestappsclub.github.io/arcade/play/sokoban/",
+      "page": "https://bestappsclub.github.io/arcade/games/sokoban/",
+      "image": "https://bestappsclub.github.io/arcade/img/sokoban.png"
+    },
+    {
+      "id": "solitaire",
+      "title": "Solitaire",
+      "genre": "board",
+      "tagline": "Klondike, the way you remember it.",
+      "play": "https://bestappsclub.github.io/arcade/play/solitaire/",
+      "page": "https://bestappsclub.github.io/arcade/games/solitaire/",
+      "image": "https://bestappsclub.github.io/arcade/img/solitaire.png"
+    },
+    {
+      "id": "space-invaders",
+      "title": "Star Defenders",
+      "genre": "arcade",
+      "tagline": "Shoot the invaders before they land.",
+      "play": "https://bestappsclub.github.io/arcade/play/space-invaders/",
+      "page": "https://bestappsclub.github.io/arcade/games/space-invaders/",
+      "image": "https://bestappsclub.github.io/arcade/img/space-invaders.png"
+    },
+    {
+      "id": "sudoku",
+      "title": "Sudoku",
+      "genre": "logic",
+      "tagline": "Fill the 9×9 grid with 1 to 9.",
+      "play": "https://bestappsclub.github.io/arcade/play/sudoku/",
+      "page": "https://bestappsclub.github.io/arcade/games/sudoku/",
+      "image": "https://bestappsclub.github.io/arcade/img/sudoku.png"
+    },
+    {
+      "id": "tetris",
+      "title": "Block Drop",
+      "genre": "puzzle",
+      "tagline": "Stack falling blocks, clear lines.",
+      "play": "https://bestappsclub.github.io/arcade/play/tetris/",
+      "page": "https://bestappsclub.github.io/arcade/games/tetris/",
+      "image": "https://bestappsclub.github.io/arcade/img/tetris.png"
+    },
+    {
+      "id": "tower-defense",
+      "title": "Tower Defense",
+      "genre": "puzzle",
+      "tagline": "Build towers, stop every wave.",
+      "play": "https://bestappsclub.github.io/arcade/play/tower-defense/",
+      "page": "https://bestappsclub.github.io/arcade/games/tower-defense/",
+      "image": "https://bestappsclub.github.io/arcade/img/tower-defense.png"
+    },
+    {
+      "id": "whack-a-mole",
+      "title": "Whack-a-Mole",
+      "genre": "arcade",
+      "tagline": "Tap the moles before they hide.",
+      "play": "https://bestappsclub.github.io/arcade/play/whack-a-mole/",
+      "page": "https://bestappsclub.github.io/arcade/games/whack-a-mole/",
+      "image": "https://bestappsclub.github.io/arcade/img/whack-a-mole.png"
+    },
+    {
+      "id": "wordle",
+      "title": "Word Guess",
+      "genre": "logic",
+      "tagline": "Six tries to find the five-letter word.",
+      "play": "https://bestappsclub.github.io/arcade/play/wordle/",
+      "page": "https://bestappsclub.github.io/arcade/games/wordle/",
+      "image": "https://bestappsclub.github.io/arcade/img/wordle.png"
+    },
+    {
+      "id": "yahtzee",
+      "title": "Five Dice",
+      "genre": "board",
+      "tagline": "Roll, hold, score the combinations.",
+      "play": "https://bestappsclub.github.io/arcade/play/yahtzee/",
+      "page": "https://bestappsclub.github.io/arcade/games/yahtzee/",
+      "image": "https://bestappsclub.github.io/arcade/img/yahtzee.png"
+    }
+  ]
+}
